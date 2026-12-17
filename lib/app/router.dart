@@ -6,6 +6,7 @@ import '../core/security/vault_session_controller.dart';
 import '../core/theme/lockr_theme.dart';
 import '../features/auth/presentation/lock_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/generator/presentation/generator_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/vault/presentation/vault_screen.dart';
 import 'shell/app_shell.dart';
@@ -45,12 +46,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/generator',
-            builder: (context, state) => const _PhaseStubView(
-              title: 'PASSWORD GENERATOR',
-              phaseLabel: 'PHASE 3',
-              description:
-                  'Cryptographically secure random password & passphrase generator with offline zxcvbn-style live strength meter.',
-            ),
+            builder: (context, state) => const GeneratorScreen(),
           ),
           GoRoute(
             path: '/hub',

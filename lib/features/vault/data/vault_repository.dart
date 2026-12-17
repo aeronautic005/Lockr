@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -7,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/crypto/vault_crypto.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/security/vault_session_controller.dart';
+import '../../audit/domain/password_strength_engine.dart';
 
 class CredentialDraft {
   const CredentialDraft({
@@ -343,26 +342,8 @@ class VaultRepository {
     return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
 
-  /// Baseline Phase 2 entropy-based password strength estimator (0–100).
-  /// Phase 3 upgrades this to the full offline zxcvbn-style heuristic &
-  /// common-password dictionary engine.
+  /// Evaluates password strength using the offline zxcvbn-style heuristic engine.
   static int estimateBaselineStrength(String password) {
-    if (password.isEmpty) return 0;
-    var pool = 0;
-    if (RegExp(r'[a-z]').hasMatch(password)) pool += 26;
-    if (RegExp(r'[A-Z]').hasMatch(password)) pool += 26;
-    if (RegExp(r'[0-9]').hasMatch(password)) pool += 10;
-    if (RegExp(r'[^a-zA-Z0-9]').hasMatch(password)) pool += 32;
-    if (pool == 0) pool = 26;
-
-    final entropyBits = password.length * (log(pool) / ln2);
-    // Map ~0..90 bits of entropy onto 0..100, penalizing very short passwords.
-    var score = ((entropyBits / 90.0) * 100).round();
-    if (password.length < 8) {
-      score = min(score, 35);
-    } else if (password.length < 10) {
-      score = min(score, 60);
-    }
-    return score.clamp(0, 100);
+    return PasswordStrengthEngine.evaluate(password).score;
   }
 }

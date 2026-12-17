@@ -1,9 +1,9 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/theme/lockr_theme.dart';
+import '../../audit/domain/password_strength_engine.dart';
+import '../../generator/presentation/generator_screen.dart';
 import '../data/vault_repository.dart';
 
 /// Pitch-black obsidian dialog for creating or editing a vault credential
@@ -86,18 +86,17 @@ class _CredentialFormDialogState extends State<CredentialFormDialog> {
     });
   }
 
-  void _quickGeneratePassword() {
-    const chars =
-        'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#\$%^&*()-_=+';
-    final rand = Random.secure();
-    final generated = List.generate(
-      20,
-      (_) => chars[rand.nextInt(chars.length)],
-    ).join();
-    setState(() {
-      _passwordController.text = generated;
-      _obscurePassword = false;
-    });
+  Future<void> _openGeneratorModal() async {
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (_) => const GeneratorScreen(isModal: true),
+    );
+    if (picked != null && picked.isNotEmpty && mounted) {
+      setState(() {
+        _passwordController.text = picked;
+        _obscurePassword = false;
+      });
+    }
   }
 
   void _submit() {
@@ -122,9 +121,9 @@ class _CredentialFormDialogState extends State<CredentialFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final liveScore =
-        VaultRepository.estimateBaselineStrength(_passwordController.text);
-    final strengthColor = liveScore >= 75
+    final strength = PasswordStrengthEngine.evaluate(_passwordController.text);
+    final liveScore = strength.score;
+    final strengthColor = liveScore >= 70
         ? LockrColors.statusSafe
         : liveScore >= 50
             ? LockrColors.statusWarning
@@ -237,8 +236,8 @@ class _CredentialFormDialogState extends State<CredentialFormDialog> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  tooltip: 'Generate strong 20-char password',
-                                  onPressed: _quickGeneratePassword,
+                                  tooltip: 'Open Password Generator',
+                                  onPressed: _openGeneratorModal,
                                   icon: const Icon(
                                     Icons.auto_awesome_outlined,
                                     size: 18,
@@ -284,7 +283,7 @@ class _CredentialFormDialogState extends State<CredentialFormDialog> {
                               ),
                               const SizedBox(width: 10),
                               Text(
-                                'STRENGTH $liveScore/100',
+                                '${strength.tierLabel} · $liveScore/100',
                                 style: LockrText.mono(
                                   fontSize: 10,
                                   color: strengthColor,
@@ -292,6 +291,16 @@ class _CredentialFormDialogState extends State<CredentialFormDialog> {
                               ),
                             ],
                           ),
+                          if (strength.warnings.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              '⚠ ${strength.warnings.first}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: LockrColors.statusWarning,
+                              ),
+                            ),
+                          ],
                         ],
                         const SizedBox(height: 14),
 
