@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/security/vault_session_controller.dart';
 import '../../../core/theme/lockr_theme.dart';
+import '../../vault/presentation/vault_filter_provider.dart';
 
 /// Image 2–inspired pitch-black Bento Security Dashboard wired to live
 /// encrypted Drift database streams.
@@ -45,6 +46,12 @@ class DashboardScreen extends ConsumerWidget {
                       tips: tips,
                       logs: logs,
                       autoLockMinutes: header?.autoLockMinutes ?? 5,
+                      onSelectAuditFilter: (filter) {
+                        ref
+                            .read(vaultFilterProvider.notifier)
+                            .selectAuditFilter(filter);
+                        context.go('/vault');
+                      },
                     );
                   },
                 );
@@ -64,6 +71,7 @@ class _DashboardBody extends StatelessWidget {
     required this.tips,
     required this.logs,
     required this.autoLockMinutes,
+    required this.onSelectAuditFilter,
   });
 
   final List<Credential> credentials;
@@ -71,6 +79,7 @@ class _DashboardBody extends StatelessWidget {
   final List<AwarenessTip> tips;
   final List<ActivityLog> logs;
   final int autoLockMinutes;
+  final ValueChanged<VaultAuditFilter> onSelectAuditFilter;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +196,7 @@ class _DashboardBody extends StatelessWidget {
                 reusedCount: reusedCount,
                 agedCount: agedCount,
                 no2faCount: no2faCount,
-                onSelectFilter: () => context.go('/vault'),
+                onSelectFilter: onSelectAuditFilter,
               );
 
               if (isWide) {
@@ -504,7 +513,7 @@ class _AlertStackTile extends StatelessWidget {
   final int reusedCount;
   final int agedCount;
   final int no2faCount;
-  final VoidCallback onSelectFilter;
+  final ValueChanged<VaultAuditFilter> onSelectFilter;
 
   @override
   Widget build(BuildContext context) {
@@ -533,7 +542,7 @@ class _AlertStackTile extends StatelessWidget {
             dotColor: weakCount > 0
                 ? LockrColors.statusDanger
                 : LockrColors.statusSafe,
-            onTap: onSelectFilter,
+            onTap: () => onSelectFilter(VaultAuditFilter.weak),
           ),
           const Divider(height: 18),
           _AlertRow(
@@ -542,7 +551,7 @@ class _AlertStackTile extends StatelessWidget {
             dotColor: reusedCount > 0
                 ? LockrColors.statusDanger
                 : LockrColors.statusSafe,
-            onTap: onSelectFilter,
+            onTap: () => onSelectFilter(VaultAuditFilter.reused),
           ),
           const Divider(height: 18),
           _AlertRow(
@@ -551,7 +560,7 @@ class _AlertStackTile extends StatelessWidget {
             dotColor: agedCount > 0
                 ? LockrColors.statusWarning
                 : LockrColors.statusSafe,
-            onTap: onSelectFilter,
+            onTap: () => onSelectFilter(VaultAuditFilter.aged),
           ),
           const Divider(height: 18),
           _AlertRow(
@@ -560,7 +569,7 @@ class _AlertStackTile extends StatelessWidget {
             dotColor: no2faCount > 0
                 ? LockrColors.statusWarning
                 : LockrColors.statusSafe,
-            onTap: onSelectFilter,
+            onTap: () => onSelectFilter(VaultAuditFilter.missing2fa),
           ),
         ],
       ),

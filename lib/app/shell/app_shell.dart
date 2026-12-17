@@ -3,14 +3,19 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/app_database.dart';
+import '../../core/security/clipboard_manager.dart';
 import '../../core/security/vault_session_controller.dart';
 import '../../core/theme/lockr_theme.dart';
+import '../../features/vault/data/vault_repository.dart';
+import '../../features/vault/presentation/vault_filter_provider.dart';
 
 /// Responsive application shell:
-/// - Desktop (>= 900px): Pitch-black left rail with primary nav + collapsible
-///   Categories | Tags tree (Image 1 & 5) + bottom-pinned Settings & Lock.
+/// - Desktop (>= 900px): Pitch-black left rail with primary nav, Favorites &
+///   Archive views, live Categories | Tags tree with count badges, and
+///   bottom-pinned Settings & Lock.
 /// - Mobile (< 900px): Compact top bar + 5-tab bottom navigation bar.
-/// Also observes pointer activity and app lifecycle for auto-lock.
+/// Also observes pointer activity, app lifecycle for auto-lock, and renders
+/// the live clipboard auto-clear banner when active.
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.child});
 
@@ -78,7 +83,21 @@ class _AppShellState extends ConsumerState<AppShell>
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
     final isDesktop = MediaQuery.sizeOf(context).width >= 900;
-    final db = ref.watch(vaultSessionProvider).database;
+    final repo = ref.watch(vaultRepositoryProvider);
+    final filter = ref.watch(vaultFilterProvider);
+    final clipboard = ref.watch(clipboardManagerProvider);
+
+    final contentWithClipboardBanner = Column(
+      children: [
+        Expanded(child: widget.child),
+        if (clipboard.isCountdownActive)
+          _ClipboardCountdownBar(
+            state: clipboard,
+            onClearNow: () =>
+                ref.read(clipboardManagerProvider.notifier).clearNow(),
+          ),
+      ],
+    );
 
     return Listener(
       behavior: HitTestBehavior.translucent,
@@ -92,14 +111,35 @@ class _AppShellState extends ConsumerState<AppShell>
                   _DesktopSidebar(
                     location: location,
                     navItems: _navItems,
-                    database: db,
+                    repo: repo,
+                    filter: filter,
                     showTags: _showTagsInTree,
                     onToggleTags: (v) => setState(() => _showTagsInTree = v),
+                    onSelectVaultAll: () {
+                      ref.read(vaultFilterProvider.notifier).resetAll();
+                      context.go('/vault');
+                    },
+                    onSelectViewMode: (mode) {
+                      ref
+                          .read(vaultFilterProvider.notifier)
+                          .selectViewMode(mode);
+                      context.go('/vault');
+                    },
+                    onSelectCategory: (id) {
+                      ref
+                          .read(vaultFilterProvider.notifier)
+                          .selectCategory(id);
+                      context.go('/vault');
+                    },
+                    onSelectTag: (id) {
+                      ref.read(vaultFilterProvider.notifier).selectTag(id);
+                      context.go('/vault');
+                    },
                     onLock: () =>
                         ref.read(vaultSessionProvider.notifier).lockVault(),
                   ),
                   const VerticalDivider(width: 1),
-                  Expanded(child: widget.child),
+                  Expanded(child: contentWithClipboardBanner),
                 ],
               ),
             )
@@ -150,7 +190,7 @@ class _AppShellState extends ConsumerState<AppShell>
                   child: Divider(height: 1),
                 ),
               ),
-              body: widget.child,
+              body: contentWithClipboardBanner,
               bottomNavigationBar: Container(
                 decoration: const BoxDecoration(
                   border: Border(
@@ -190,27 +230,101 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 }
 
+class _ClipboardCountdownBar extends StatelessWidget {
+  const _ClipboardCountdownBar({
+    required this.state,
+    required this.onClearNow,
+  });
+
+  final ClipboardClearState state;
+  final VoidCallback onClearNow;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      decoration: const BoxDecoration(
+        color: LockrColors.surfaceElevated,
+        border: Border(
+          top: BorderSide(color: LockrColors.borderStrong),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: LockrColors.slateBlue,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${(state.copiedLabel ?? 'SECRET').toUpperCase()} COPIED · AUTO-CLEARING CLIPBOARD IN ${state.remainingSeconds}S',
+              style: LockrText.mono(
+                fontSize: 11,
+                color: LockrColors.textPrimary,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onClearNow,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              'CLEAR NOW',
+              style: LockrText.mono(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: LockrColors.pureWhite,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DesktopSidebar extends StatelessWidget {
   const _DesktopSidebar({
     required this.location,
     required this.navItems,
-    required this.database,
+    required this.repo,
+    required this.filter,
     required this.showTags,
     required this.onToggleTags,
+    required this.onSelectVaultAll,
+    required this.onSelectViewMode,
+    required this.onSelectCategory,
+    required this.onSelectTag,
     required this.onLock,
   });
 
   final String location;
   final List<_NavDestination> navItems;
-  final AppDatabase? database;
+  final VaultRepository? repo;
+  final VaultFilterState filter;
   final bool showTags;
   final ValueChanged<bool> onToggleTags;
+  final VoidCallback onSelectVaultAll;
+  final ValueChanged<VaultViewMode> onSelectViewMode;
+  final ValueChanged<String?> onSelectCategory;
+  final ValueChanged<String?> onSelectTag;
   final VoidCallback onLock;
 
   @override
   Widget build(BuildContext context) {
+    final onVault = location.startsWith('/vault');
+
     return Container(
-      width: 244,
+      width: 248,
       color: LockrColors.surfaceSubtle,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
       child: Column(
@@ -265,11 +379,18 @@ class _DesktopSidebar extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           ...navItems.map((item) {
-            final active = location.startsWith(item.path);
+            final active = item.path == '/vault'
+                ? (onVault &&
+                    filter.viewMode == VaultViewMode.all &&
+                    filter.selectedCategoryId == null &&
+                    filter.selectedTagId == null)
+                : location.startsWith(item.path);
             return Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: InkWell(
-                onTap: () => context.go(item.path),
+                onTap: item.path == '/vault'
+                    ? onSelectVaultAll
+                    : () => context.go(item.path),
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -308,89 +429,121 @@ class _DesktopSidebar extends StatelessWidget {
             );
           }),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           const Divider(),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
-          // Image 5-inspired Categories | Tags segmented filter tree
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: LockrColors.canvas,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: LockrColors.border),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _SegmentButton(
-                    label: 'Categories',
-                    active: !showTags,
-                    onTap: () => onToggleTags(false),
-                  ),
-                ),
-                Expanded(
-                  child: _SegmentButton(
-                    label: 'Tags',
-                    active: showTags,
-                    onTap: () => onToggleTags(true),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-
+          // Live Vault Tree (Favorites, Archive, Categories | Tags)
           Expanded(
-            child: database == null
+            child: repo == null
                 ? const SizedBox.shrink()
-                : showTags
-                    ? StreamBuilder<List<Tag>>(
-                        stream: database!.watchTags(),
-                        builder: (context, snap) {
-                          final tags = snap.data ?? const <Tag>[];
-                          if (tags.isEmpty) {
-                            return Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Text(
-                                'No tags yet',
-                                style: LockrText.mono(
-                                  fontSize: 11,
-                                  color: LockrColors.textMuted,
+                : StreamBuilder<List<Credential>>(
+                    stream: repo!.watchAllCredentials(),
+                    builder: (context, credSnap) {
+                      final allCreds = credSnap.data ?? const <Credential>[];
+                      final activeCreds =
+                          allCreds.where((c) => !c.isArchived).toList();
+                      final favCount =
+                          activeCreds.where((c) => c.isFavorite).length;
+                      final archiveCount =
+                          allCreds.where((c) => c.isArchived).length;
+
+                      final catCounts = <String, int>{};
+                      for (final c in activeCreds) {
+                        if (c.categoryId != null) {
+                          catCounts[c.categoryId!] =
+                              (catCounts[c.categoryId!] ?? 0) + 1;
+                        }
+                      }
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _TreeItem(
+                            icon: Icons.star_outline_rounded,
+                            label: 'Favorites',
+                            count: favCount,
+                            active: onVault &&
+                                filter.viewMode == VaultViewMode.favorites,
+                            onTap: () =>
+                                onSelectViewMode(VaultViewMode.favorites),
+                          ),
+                          _TreeItem(
+                            icon: Icons.archive_outlined,
+                            label: 'Archive',
+                            count: archiveCount,
+                            active: onVault &&
+                                filter.viewMode == VaultViewMode.archive,
+                            onTap: () =>
+                                onSelectViewMode(VaultViewMode.archive),
+                          ),
+                          const SizedBox(height: 10),
+                          // Image 5-inspired Categories | Tags segmented switch
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: LockrColors.canvas,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: LockrColors.border),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _SegmentButton(
+                                    label: 'Categories',
+                                    active: !showTags,
+                                    onTap: () => onToggleTags(false),
+                                  ),
                                 ),
-                              ),
-                            );
-                          }
-                          return ListView(
-                            children: tags
-                                .map(
-                                  (t) => _TreeItem(
-                                    icon: Icons.tag_outlined,
-                                    label: t.name,
-                                    onTap: () => context.go('/vault'),
+                                Expanded(
+                                  child: _SegmentButton(
+                                    label: 'Tags',
+                                    active: showTags,
+                                    onTap: () => onToggleTags(true),
                                   ),
-                                )
-                                .toList(),
-                          );
-                        },
-                      )
-                    : StreamBuilder<List<Category>>(
-                        stream: database!.watchCategories(),
-                        builder: (context, snap) {
-                          final cats = snap.data ?? const <Category>[];
-                          return ListView(
-                            children: cats
-                                .map(
-                                  (c) => _TreeItem(
-                                    icon: Icons.folder_outlined,
-                                    label: c.name,
-                                    onTap: () => context.go('/vault'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Expanded(
+                            child: showTags
+                                ? _TagTreeList(
+                                    repo: repo!,
+                                    activeCredIds:
+                                        activeCreds.map((c) => c.id).toSet(),
+                                    selectedTagId:
+                                        onVault ? filter.selectedTagId : null,
+                                    onSelectTag: onSelectTag,
+                                  )
+                                : StreamBuilder<List<Category>>(
+                                    stream: repo!.watchCategories(),
+                                    builder: (context, catSnap) {
+                                      final cats =
+                                          catSnap.data ?? const <Category>[];
+                                      return ListView(
+                                        children: cats
+                                            .map(
+                                              (c) => _TreeItem(
+                                                icon: Icons.folder_outlined,
+                                                label: c.name,
+                                                count: catCounts[c.id] ?? 0,
+                                                active: onVault &&
+                                                    filter.selectedCategoryId ==
+                                                        c.id,
+                                                onTap: () =>
+                                                    onSelectCategory(c.id),
+                                              ),
+                                            )
+                                            .toList(),
+                                      );
+                                    },
                                   ),
-                                )
-                                .toList(),
-                          );
-                        },
-                      ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
           ),
 
           const Divider(),
@@ -458,6 +611,68 @@ class _DesktopSidebar extends StatelessWidget {
   }
 }
 
+class _TagTreeList extends StatelessWidget {
+  const _TagTreeList({
+    required this.repo,
+    required this.activeCredIds,
+    required this.selectedTagId,
+    required this.onSelectTag,
+  });
+
+  final VaultRepository repo;
+  final Set<String> activeCredIds;
+  final String? selectedTagId;
+  final ValueChanged<String?> onSelectTag;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<Tag>>(
+      stream: repo.watchTags(),
+      builder: (context, tagSnap) {
+        final tags = tagSnap.data ?? const <Tag>[];
+        if (tags.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              'No tags yet',
+              style: LockrText.mono(
+                fontSize: 11,
+                color: LockrColors.textMuted,
+              ),
+            ),
+          );
+        }
+        return StreamBuilder<Map<String, List<Tag>>>(
+          stream: repo.watchCredentialTagsMap(),
+          builder: (context, mapSnap) {
+            final tagCounts = <String, int>{};
+            final map = mapSnap.data ?? const <String, List<Tag>>{};
+            for (final entry in map.entries) {
+              if (!activeCredIds.contains(entry.key)) continue;
+              for (final t in entry.value) {
+                tagCounts[t.id] = (tagCounts[t.id] ?? 0) + 1;
+              }
+            }
+            return ListView(
+              children: tags
+                  .map(
+                    (t) => _TreeItem(
+                      icon: Icons.tag_outlined,
+                      label: t.name,
+                      count: tagCounts[t.id] ?? 0,
+                      active: selectedTagId == t.id,
+                      onTap: () => onSelectTag(t.id),
+                    ),
+                  )
+                  .toList(),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
 class _SegmentButton extends StatelessWidget {
   const _SegmentButton({
     required this.label,
@@ -499,35 +714,72 @@ class _TreeItem extends StatelessWidget {
   const _TreeItem({
     required this.icon,
     required this.label,
+    required this.count,
+    required this.active,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
+  final int count;
+  final bool active;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        child: Row(
-          children: [
-            Icon(icon, size: 14, color: LockrColors.textMuted),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: LockrColors.textSecondary,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: active ? LockrColors.surfaceElevated : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color:
+                    active ? LockrColors.pureWhite : LockrColors.textMuted,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                    color: active
+                        ? LockrColors.textPrimary
+                        : LockrColors.textSecondary,
+                  ),
                 ),
               ),
-            ),
-          ],
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: active
+                      ? LockrColors.borderStrong
+                      : LockrColors.surface,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  '$count',
+                  style: LockrText.mono(
+                    fontSize: 10,
+                    color: active
+                        ? LockrColors.pureWhite
+                        : LockrColors.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

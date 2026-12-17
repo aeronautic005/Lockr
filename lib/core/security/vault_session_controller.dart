@@ -10,6 +10,7 @@ import '../crypto/vault_crypto.dart';
 import '../crypto/vault_metadata.dart';
 import '../db/app_database.dart';
 import 'biometric_service.dart';
+import 'clipboard_manager.dart';
 
 enum VaultStatus {
   loading,
@@ -379,10 +380,11 @@ class VaultSessionController extends Notifier<VaultSessionState> {
     }
   }
 
-  /// Locks the vault immediately, closes SQLCipher DB, and wipes keys from RAM.
+  /// Locks the vault immediately, closes SQLCipher DB, wipes clipboard & keys from RAM.
   Future<void> lockVault({String reason = 'MANUAL'}) async {
     _autoLockTimer?.cancel();
     _autoLockTimer = null;
+    await ref.read(clipboardManagerProvider.notifier).clearNow();
 
     final db = _activeDb;
     final keys = _activeKeys;

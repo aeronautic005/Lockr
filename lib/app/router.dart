@@ -7,6 +7,7 @@ import '../core/theme/lockr_theme.dart';
 import '../features/auth/presentation/lock_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/vault/presentation/vault_screen.dart';
 import 'shell/app_shell.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -40,12 +41,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/vault',
-            builder: (context, state) => const _PhaseStubView(
-              title: 'ACCOUNT VAULT',
-              phaseLabel: 'PHASE 2',
-              description:
-                  '3-pane encrypted credential vault with categories, tags, masking, one-tap copy, clipboard auto-clear, and password history.',
-            ),
+            builder: (context, state) => const VaultScreen(),
           ),
           GoRoute(
             path: '/generator',
