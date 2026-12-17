@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../core/security/vault_session_controller.dart';
-import '../core/theme/lockr_theme.dart';
+import '../features/activity_log/presentation/activity_log_screen.dart';
 import '../features/auth/presentation/lock_screen.dart';
 import '../features/checklist/presentation/security_hub_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
@@ -55,12 +54,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/logs',
-            builder: (context, state) => const _PhaseStubView(
-              title: 'SECURITY ACTIVITY LOG',
-              phaseLabel: 'PHASE 5',
-              description:
-                  'Filterable audit trail of unlocks, failed attempts, credential changes, and vault exports.',
-            ),
+            builder: (context, state) => const ActivityLogScreen(),
           ),
           GoRoute(
             path: '/settings',
@@ -71,64 +65,3 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
-
-class _PhaseStubView extends StatelessWidget {
-  const _PhaseStubView({
-    required this.title,
-    required this.phaseLabel,
-    required this.description,
-  });
-
-  final String title;
-  final String phaseLabel;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Container(
-          margin: const EdgeInsets.all(24),
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: LockrColors.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: LockrColors.border),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$phaseLabel · READY FOR IMPLEMENTATION',
-                style: LockrText.mono(
-                  fontSize: 10,
-                  color: LockrColors.slateBlue,
-                  letterSpacing: 1.1,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                style: LockrText.mono(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                description,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: LockrColors.textSecondary,
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

@@ -470,6 +470,74 @@ class VaultSessionController extends Notifier<VaultSessionState> {
     }
   }
 
+  /// Changes the Master Password by verifying the current password and
+  /// re-wrapping the existing DEK under a fresh Argon2id salt & KEK.
+  Future<String?> changeMasterPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final header = state.header;
+    final keys = _activeKeys;
+    final db = _activeDb;
+    if (header == null || keys == null || db == null) {
+      return 'Vault must be unlocked to change the Master Password.';
+    }
+    if (newPassword.length < 8) {
+      return 'New master password must be at least 8 characters.';
+    }
+
+    Uint8List? oldKek;
+    Uint8List? newKek;
+    try {
+      // Verify current password first.
+      oldKek = await VaultCrypto.deriveKek(
+        masterPassword: currentPassword,
+        salt: header.saltBytes,
+        params: header.argon2Params,
+      );
+      await VaultCrypto.unwrapDek(
+        wrappedDek: header.wrappedDek,
+        kek: oldKek,
+      );
+      oldKek.fillRange(0, oldKek.length, 0);
+
+      // Re-wrap existing DEK with fresh salt & new KEK.
+      final newSalt = VaultCrypto.generateSalt();
+      const params = Argon2Params();
+      newKek = await VaultCrypto.deriveKek(
+        masterPassword: newPassword,
+        salt: newSalt,
+        params: params,
+      );
+      final newWrappedDek = await VaultCrypto.wrapDek(
+        dek: keys.dekBytes,
+        kek: newKek,
+      );
+      newKek.fillRange(0, newKek.length, 0);
+
+      final updatedHeader = header.copyWith(
+        saltBase64: base64Encode(newSalt),
+        wrappedDek: newWrappedDek,
+        argon2Params: params,
+      );
+      await _metaStore.writeHeader(updatedHeader);
+      await db.logActivity(
+        eventType: 'MASTER_PASSWORD_CHANGED',
+        description: 'Master Password changed and Vault Key re-wrapped',
+      );
+      state = state.copyWith(header: updatedHeader);
+      return null;
+    } on SecretBoxAuthenticationError {
+      oldKek?.fillRange(0, oldKek.length, 0);
+      newKek?.fillRange(0, newKek.length, 0);
+      return 'Current master password is incorrect.';
+    } catch (e) {
+      oldKek?.fillRange(0, oldKek.length, 0);
+      newKek?.fillRange(0, newKek.length, 0);
+      return 'Failed to update master password: $e';
+    }
+  }
+
   void _resetAutoLockTimer() {
     _autoLockTimer?.cancel();
     final minutes = state.header?.autoLockMinutes ?? 5;
