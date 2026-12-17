@@ -91,6 +91,11 @@ class _DashboardBody extends StatelessWidget {
         (tips.isNotEmpty ? tips.first : null);
 
     final weakCount = credentials.where((c) => c.strengthScore < 50).length;
+    final fairCount = credentials
+        .where((c) => c.strengthScore >= 50 && c.strengthScore < 70)
+        .length;
+    final strongCount =
+        credentials.where((c) => c.strengthScore >= 70).length;
     final no2faCount = credentials.where((c) => !c.has2faEnabled).length;
     final agedCutoff = DateTime.now().subtract(const Duration(days: 180));
     final agedCount =
@@ -228,13 +233,24 @@ class _DashboardBody extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Row 2: Recent Activity Log (2/3) + Warm Stone Daily Awareness Tip (1/3)
+          // Row 2: Password Health Breakdown + Recent Activity (2/3) + Warm Stone Tip (1/3)
           LayoutBuilder(
             builder: (context, constraints) {
               final isWide = constraints.maxWidth >= 860;
-              final activityTile = _RecentActivityTile(
-                logs: logs,
-                onViewAll: () => context.go('/logs'),
+              final healthAndActivity = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _PasswordHealthBarsTile(
+                    strongCount: strongCount,
+                    fairCount: fairCount,
+                    weakCount: weakCount,
+                  ),
+                  const SizedBox(height: 14),
+                  _RecentActivityTile(
+                    logs: logs,
+                    onViewAll: () => context.go('/logs'),
+                  ),
+                ],
               );
               final tipTile = _WarmStoneTipTile(
                 tip: featuredTip,
@@ -246,7 +262,7 @@ class _DashboardBody extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(flex: 2, child: activityTile),
+                      Expanded(flex: 2, child: healthAndActivity),
                       const SizedBox(width: 14),
                       Expanded(flex: 1, child: tipTile),
                     ],
@@ -257,7 +273,7 @@ class _DashboardBody extends StatelessWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  activityTile,
+                  healthAndActivity,
                   const SizedBox(height: 14),
                   tipTile,
                 ],
@@ -627,6 +643,126 @@ class _AlertRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PasswordHealthBarsTile extends StatelessWidget {
+  const _PasswordHealthBarsTile({
+    required this.strongCount,
+    required this.fairCount,
+    required this.weakCount,
+  });
+
+  final int strongCount;
+  final int fairCount;
+  final int weakCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxCount = [strongCount, fairCount, weakCount, 1].reduce(math.max);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: LockrColors.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: LockrColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'PASSWORD STRENGTH DISTRIBUTION',
+            style: LockrText.mono(
+              fontSize: 11,
+              color: LockrColors.textSecondary,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 92,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: _HealthBarColumn(
+                    label: 'STRONG',
+                    count: strongCount,
+                    fraction: strongCount / maxCount,
+                    color: LockrColors.slateBlue,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: _HealthBarColumn(
+                    label: 'FAIR',
+                    count: fairCount,
+                    fraction: fairCount / maxCount,
+                    color: LockrColors.warmStone,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: _HealthBarColumn(
+                    label: 'WEAK',
+                    count: weakCount,
+                    fraction: weakCount / maxCount,
+                    color: LockrColors.statusDanger,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HealthBarColumn extends StatelessWidget {
+  const _HealthBarColumn({
+    required this.label,
+    required this.count,
+    required this.fraction,
+    required this.color,
+  });
+
+  final String label;
+  final int count;
+  final double fraction;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final barHeight = (fraction.clamp(0.0, 1.0) * 48).clamp(4.0, 48.0);
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          '$count',
+          textAlign: TextAlign.center,
+          style: LockrText.mono(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        Container(
+          height: barHeight,
+          decoration: BoxDecoration(
+            color: count == 0 ? LockrColors.border : color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: LockrText.mono(
+            fontSize: 9.5,
+            color: LockrColors.textMuted,
+          ),
+        ),
+      ],
     );
   }
 }

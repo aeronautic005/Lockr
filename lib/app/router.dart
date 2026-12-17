@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/security/vault_session_controller.dart';
 import '../core/theme/lockr_theme.dart';
 import '../features/auth/presentation/lock_screen.dart';
+import '../features/checklist/presentation/security_hub_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/generator/presentation/generator_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -50,12 +51,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/hub',
-            builder: (context, state) => const _PhaseStubView(
-              title: 'SECURITY HUB',
-              phaseLabel: 'PHASE 4–5',
-              description:
-                  'Interactive Security Checklist (13 seeded tasks) and Curated Awareness Tips library (10 seeded guides).',
-            ),
+            builder: (context, state) => const SecurityHubScreen(),
           ),
           GoRoute(
             path: '/logs',
