@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import '../../core/security/vault_session_controller.dart';
 import '../../core/theme/lockr_theme.dart';
 import '../../features/vault/data/vault_repository.dart';
 import '../../features/vault/presentation/vault_filter_provider.dart';
+import 'quick_search_dialog.dart';
 
 /// Responsive application shell:
 /// - Desktop (>= 900px): Pitch-black left rail with primary nav, Favorites &
@@ -79,6 +81,13 @@ class _AppShellState extends ConsumerState<AppShell>
     return idx < 0 ? 0 : idx;
   }
 
+  void _openQuickSearch() {
+    showDialog<void>(
+      context: context,
+      builder: (_) => const QuickSearchDialog(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
@@ -99,133 +108,153 @@ class _AppShellState extends ConsumerState<AppShell>
       ],
     );
 
-    return Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) =>
-          ref.read(vaultSessionProvider.notifier).recordUserActivity(),
-      child: isDesktop
-          ? Scaffold(
-              backgroundColor: LockrColors.canvas,
-              body: Row(
-                children: [
-                  _DesktopSidebar(
-                    location: location,
-                    navItems: _navItems,
-                    repo: repo,
-                    filter: filter,
-                    showTags: _showTagsInTree,
-                    onToggleTags: (v) => setState(() => _showTagsInTree = v),
-                    onSelectVaultAll: () {
-                      ref.read(vaultFilterProvider.notifier).resetAll();
-                      context.go('/vault');
-                    },
-                    onSelectViewMode: (mode) {
-                      ref
-                          .read(vaultFilterProvider.notifier)
-                          .selectViewMode(mode);
-                      context.go('/vault');
-                    },
-                    onSelectCategory: (id) {
-                      ref
-                          .read(vaultFilterProvider.notifier)
-                          .selectCategory(id);
-                      context.go('/vault');
-                    },
-                    onSelectTag: (id) {
-                      ref.read(vaultFilterProvider.notifier).selectTag(id);
-                      context.go('/vault');
-                    },
-                    onLock: () =>
-                        ref.read(vaultSessionProvider.notifier).lockVault(),
-                  ),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: contentWithClipboardBanner),
-                ],
-              ),
-            )
-          : Scaffold(
-              backgroundColor: LockrColors.canvas,
-              appBar: AppBar(
-                title: Row(
-                  children: [
-                    Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: LockrColors.pureWhite,
-                        borderRadius: BorderRadius.circular(6),
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            _openQuickSearch,
+        const SingleActivator(LogicalKeyboardKey.keyL, control: true): () =>
+            ref.read(vaultSessionProvider.notifier).lockVault(),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) =>
+              ref.read(vaultSessionProvider.notifier).recordUserActivity(),
+          child: isDesktop
+              ? Scaffold(
+                  backgroundColor: LockrColors.canvas,
+                  body: Row(
+                    children: [
+                      _DesktopSidebar(
+                        location: location,
+                        navItems: _navItems,
+                        repo: repo,
+                        filter: filter,
+                        showTags: _showTagsInTree,
+                        onOpenQuickSearch: _openQuickSearch,
+                        onToggleTags: (v) =>
+                            setState(() => _showTagsInTree = v),
+                        onSelectVaultAll: () {
+                          ref.read(vaultFilterProvider.notifier).resetAll();
+                          context.go('/vault');
+                        },
+                        onSelectViewMode: (mode) {
+                          ref
+                              .read(vaultFilterProvider.notifier)
+                              .selectViewMode(mode);
+                          context.go('/vault');
+                        },
+                        onSelectCategory: (id) {
+                          ref
+                              .read(vaultFilterProvider.notifier)
+                              .selectCategory(id);
+                          context.go('/vault');
+                        },
+                        onSelectTag: (id) {
+                          ref
+                              .read(vaultFilterProvider.notifier)
+                              .selectTag(id);
+                          context.go('/vault');
+                        },
+                        onLock: () =>
+                            ref.read(vaultSessionProvider.notifier).lockVault(),
                       ),
-                      child: const Icon(
-                        Icons.shield_outlined,
-                        color: LockrColors.canvas,
-                        size: 15,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      'LOCKR',
-                      style: LockrText.mono(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.8,
-                      ),
-                    ),
-                  ],
-                ),
-                actions: [
-                  IconButton(
-                    tooltip: 'Settings',
-                    onPressed: () => context.go('/settings'),
-                    icon: const Icon(Icons.settings_outlined, size: 19),
+                      const VerticalDivider(width: 1),
+                      Expanded(child: contentWithClipboardBanner),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: 'Lock Vault',
-                    onPressed: () =>
-                        ref.read(vaultSessionProvider.notifier).lockVault(),
-                    icon: const Icon(Icons.lock_outline, size: 19),
-                  ),
-                ],
-                bottom: const PreferredSize(
-                  preferredSize: Size.fromHeight(1),
-                  child: Divider(height: 1),
-                ),
-              ),
-              body: contentWithClipboardBanner,
-              bottomNavigationBar: Container(
-                decoration: const BoxDecoration(
-                  border: Border(
-                    top: BorderSide(color: LockrColors.border, width: 1),
-                  ),
-                ),
-                child: NavigationBar(
-                  height: 64,
-                  selectedIndex: _selectedIndex(location),
-                  onDestinationSelected: (idx) =>
-                      context.go(_navItems[idx].path),
-                  destinations: _navItems
-                      .map(
-                        (item) => NavigationDestination(
-                          icon: Icon(
-                            item.icon,
-                            size: 20,
-                            color: LockrColors.textSecondary,
-                          ),
-                          selectedIcon: Icon(
-                            item.icon,
-                            size: 20,
+                )
+              : Scaffold(
+                  backgroundColor: LockrColors.canvas,
+                  appBar: AppBar(
+                    title: Row(
+                      children: [
+                        Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
                             color: LockrColors.pureWhite,
+                            borderRadius: BorderRadius.circular(6),
                           ),
-                          label: item.label == 'Security Hub'
-                              ? 'Hub'
-                              : item.label == 'Activity Log'
-                                  ? 'Logs'
-                                  : item.label,
+                          child: const Icon(
+                            Icons.shield_outlined,
+                            color: LockrColors.canvas,
+                            size: 15,
+                          ),
                         ),
-                      )
-                      .toList(),
+                        const SizedBox(width: 10),
+                        Text(
+                          'LOCKR',
+                          style: LockrText.mono(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                    actions: [
+                      IconButton(
+                        tooltip: 'Quick Search',
+                        onPressed: _openQuickSearch,
+                        icon: const Icon(Icons.search_rounded, size: 20),
+                      ),
+                      IconButton(
+                        tooltip: 'Settings',
+                        onPressed: () => context.go('/settings'),
+                        icon: const Icon(Icons.settings_outlined, size: 19),
+                      ),
+                      IconButton(
+                        tooltip: 'Lock Vault',
+                        onPressed: () =>
+                            ref.read(vaultSessionProvider.notifier).lockVault(),
+                        icon: const Icon(Icons.lock_outline, size: 19),
+                      ),
+                    ],
+                    bottom: const PreferredSize(
+                      preferredSize: Size.fromHeight(1),
+                      child: Divider(height: 1),
+                    ),
+                  ),
+                  body: contentWithClipboardBanner,
+                  bottomNavigationBar: Container(
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        top: BorderSide(color: LockrColors.border, width: 1),
+                      ),
+                    ),
+                    child: NavigationBar(
+                      height: 64,
+                      selectedIndex: _selectedIndex(location),
+                      onDestinationSelected: (idx) =>
+                          context.go(_navItems[idx].path),
+                      destinations: _navItems
+                          .map(
+                            (item) => NavigationDestination(
+                              icon: Icon(
+                                item.icon,
+                                size: 20,
+                                color: LockrColors.textSecondary,
+                              ),
+                              selectedIcon: Icon(
+                                item.icon,
+                                size: 20,
+                                color: LockrColors.pureWhite,
+                              ),
+                              label: item.label == 'Security Hub'
+                                  ? 'Hub'
+                                  : item.label == 'Activity Log'
+                                      ? 'Logs'
+                                      : item.label,
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+        ),
+      ),
     );
   }
 }
@@ -299,6 +328,7 @@ class _DesktopSidebar extends StatelessWidget {
     required this.repo,
     required this.filter,
     required this.showTags,
+    required this.onOpenQuickSearch,
     required this.onToggleTags,
     required this.onSelectVaultAll,
     required this.onSelectViewMode,
@@ -312,6 +342,7 @@ class _DesktopSidebar extends StatelessWidget {
   final VaultRepository? repo;
   final VaultFilterState filter;
   final bool showTags;
+  final VoidCallback onOpenQuickSearch;
   final ValueChanged<bool> onToggleTags;
   final VoidCallback onSelectVaultAll;
   final ValueChanged<VaultViewMode> onSelectViewMode;
@@ -366,7 +397,58 @@ class _DesktopSidebar extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+
+          // Image 1–inspired Quick Search Trigger (Ctrl+K)
+          InkWell(
+            onTap: onOpenQuickSearch,
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+              decoration: BoxDecoration(
+                color: LockrColors.canvas,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: LockrColors.border),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.search_rounded,
+                    size: 15,
+                    color: LockrColors.textMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Search vault...',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: LockrColors.textMuted,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: LockrColors.surfaceElevated,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      'CTRL+K',
+                      style: LockrText.mono(
+                        fontSize: 9,
+                        color: LockrColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
 
           // Primary Navigation
           Text(

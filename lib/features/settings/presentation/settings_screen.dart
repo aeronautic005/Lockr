@@ -758,6 +758,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+
+            // Cryptographic Specification Footer
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: LockrColors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: LockrColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ZERO-KNOWLEDGE SECURITY ARCHITECTURE',
+                    style: LockrText.mono(
+                      fontSize: 10,
+                      color: LockrColors.textMuted,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'LOCKR v1.0 · ARGON2ID (19 MiB) · HKDF-SHA256 · AES-256-GCM · SQLCIPHER 4 · HMAC-SHA256',
+                    style: LockrText.mono(
+                      fontSize: 10.5,
+                      color: LockrColors.textSecondary,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

@@ -247,6 +247,67 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
                     itemBuilder: (context, idx) {
                       final log = logs[idx];
                       final badgeColor = _badgeColor(log.eventType);
+                      final isCompact = MediaQuery.sizeOf(context).width < 640;
+
+                      final badge = Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeColor.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: badgeColor.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Text(
+                          log.eventType,
+                          overflow: TextOverflow.ellipsis,
+                          style: LockrText.mono(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w600,
+                            color: badgeColor,
+                          ),
+                        ),
+                      );
+
+                      if (isCompact) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 11,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  badge,
+                                  Text(
+                                    _formatTimestamp(log.createdAt),
+                                    style: LockrText.mono(
+                                      fontSize: 10.5,
+                                      color: LockrColors.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                log.description,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: LockrColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+
                       return Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -255,30 +316,9 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
                         child: Row(
                           children: [
                             Container(
-                              width: 170,
+                              width: 184,
                               alignment: Alignment.centerLeft,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: badgeColor.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(
-                                    color: badgeColor.withValues(alpha: 0.4),
-                                  ),
-                                ),
-                                child: Text(
-                                  log.eventType,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: LockrText.mono(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: badgeColor,
-                                  ),
-                                ),
-                              ),
+                              child: badge,
                             ),
                             const SizedBox(width: 12),
                             Expanded(

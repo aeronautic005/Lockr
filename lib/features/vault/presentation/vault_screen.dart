@@ -262,6 +262,10 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                   onSelectAuditFilter: (f) => ref
                       .read(vaultFilterProvider.notifier)
                       .selectAuditFilter(f),
+                  onClearAllFilters: () {
+                    _searchController.clear();
+                    ref.read(vaultFilterProvider.notifier).resetAll();
+                  },
                   onSelectCredential: (c) => ref
                       .read(vaultFilterProvider.notifier)
                       .selectCredential(c.id),
@@ -321,6 +325,7 @@ class _VaultListPane extends StatelessWidget {
     required this.selectedId,
     required this.onSearchChanged,
     required this.onSelectAuditFilter,
+    required this.onClearAllFilters,
     required this.onSelectCredential,
     required this.onQuickCopy,
     required this.onAddNew,
@@ -333,9 +338,17 @@ class _VaultListPane extends StatelessWidget {
   final String? selectedId;
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<VaultAuditFilter> onSelectAuditFilter;
+  final VoidCallback onClearAllFilters;
   final ValueChanged<Credential> onSelectCredential;
   final ValueChanged<Credential> onQuickCopy;
   final VoidCallback onAddNew;
+
+  bool get _hasActiveFilter =>
+      filter.searchQuery.trim().isNotEmpty ||
+      filter.viewMode != VaultViewMode.all ||
+      filter.selectedCategoryId != null ||
+      filter.selectedTagId != null ||
+      filter.auditFilter != VaultAuditFilter.none;
 
   String get _headerTitle {
     if (filter.viewMode == VaultViewMode.favorites) return 'FAVORITES';
@@ -373,12 +386,37 @@ class _VaultListPane extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        '${credentials.length} ${credentials.length == 1 ? 'ITEM' : 'ITEMS'}',
-                        style: LockrText.mono(
-                          fontSize: 10,
-                          color: LockrColors.textMuted,
-                        ),
+                      Row(
+                        children: [
+                          Text(
+                            '${credentials.length} ${credentials.length == 1 ? 'ITEM' : 'ITEMS'}',
+                            style: LockrText.mono(
+                              fontSize: 10,
+                              color: LockrColors.textMuted,
+                            ),
+                          ),
+                          if (_hasActiveFilter) ...[
+                            const SizedBox(width: 8),
+                            InkWell(
+                              onTap: onClearAllFilters,
+                              borderRadius: BorderRadius.circular(4),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1,
+                                ),
+                                child: Text(
+                                  'RESET',
+                                  style: LockrText.mono(
+                                    fontSize: 9.5,
+                                    color: LockrColors.slateBlue,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ],
                   ),

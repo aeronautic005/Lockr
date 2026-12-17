@@ -156,6 +156,33 @@ class LockrTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
+      hoverColor: LockrColors.pureWhite.withValues(alpha: 0.04),
+      splashColor: LockrColors.pureWhite.withValues(alpha: 0.06),
+      highlightColor: LockrColors.pureWhite.withValues(alpha: 0.03),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbVisibility: WidgetStateProperty.all(false),
+        thickness: WidgetStateProperty.all(5),
+        radius: const Radius.circular(8),
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.dragged)) {
+            return LockrColors.textMuted;
+          }
+          return LockrColors.borderStrong;
+        }),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: LockrColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: LockrColors.borderStrong),
+        ),
+        textStyle: GoogleFonts.jetBrainsMono(
+          fontSize: 11,
+          color: LockrColors.textPrimary,
+        ),
+        waitDuration: const Duration(milliseconds: 450),
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: LockrColors.canvas,
         indicatorColor: LockrColors.surfaceElevated,

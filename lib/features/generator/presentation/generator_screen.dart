@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,11 +29,19 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
   PassphraseOptions _phraseOpts = const PassphraseOptions();
   late String _currentPassword;
   final List<String> _recentHistory = [];
+  bool _justCopied = false;
+  Timer? _copiedTimer;
 
   @override
   void initState() {
     super.initState();
     _currentPassword = PasswordGenerator.generateRandom(_randomOpts);
+  }
+
+  @override
+  void dispose() {
+    _copiedTimer?.cancel();
+    super.dispose();
   }
 
   void _regenerate() {
@@ -58,6 +68,13 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
           label: label,
           clearAfterSeconds: clearSec,
         );
+    _copiedTimer?.cancel();
+    if (mounted && value == _currentPassword) {
+      setState(() => _justCopied = true);
+      _copiedTimer = Timer(const Duration(milliseconds: 1500), () {
+        if (mounted) setState(() => _justCopied = false);
+      });
+    }
   }
 
   @override
@@ -182,8 +199,15 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
                         else
                           FilledButton.icon(
                             onPressed: () => _copy(_currentPassword),
-                            icon: const Icon(Icons.copy_rounded, size: 16),
-                            label: const Text('Copy Password'),
+                            icon: Icon(
+                              _justCopied
+                                  ? Icons.check_rounded
+                                  : Icons.copy_rounded,
+                              size: 16,
+                            ),
+                            label: Text(
+                              _justCopied ? 'Copied!' : 'Copy Password',
+                            ),
                           ),
                         OutlinedButton.icon(
                           onPressed: _regenerate,
@@ -200,6 +224,62 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 14),
+
+              // Quick Presets Strip
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _PresetChip(
+                    label: 'STANDARD 20',
+                    onTap: () {
+                      setState(() {
+                        _mode = GeneratorMode.random;
+                        _randomOpts = const RandomPasswordOptions(length: 20);
+                        _currentPassword =
+                            PasswordGenerator.generateRandom(_randomOpts);
+                      });
+                    },
+                  ),
+                  _PresetChip(
+                    label: 'ULTRA 32',
+                    onTap: () {
+                      setState(() {
+                        _mode = GeneratorMode.random;
+                        _randomOpts = const RandomPasswordOptions(length: 32);
+                        _currentPassword =
+                            PasswordGenerator.generateRandom(_randomOpts);
+                      });
+                    },
+                  ),
+                  _PresetChip(
+                    label: 'NO-AMBIGUOUS 16',
+                    onTap: () {
+                      setState(() {
+                        _mode = GeneratorMode.random;
+                        _randomOpts = const RandomPasswordOptions(
+                          length: 16,
+                          excludeAmbiguous: true,
+                        );
+                        _currentPassword =
+                            PasswordGenerator.generateRandom(_randomOpts);
+                      });
+                    },
+                  ),
+                  _PresetChip(
+                    label: '5-WORD PHRASE',
+                    onTap: () {
+                      setState(() {
+                        _mode = GeneratorMode.passphrase;
+                        _phraseOpts = const PassphraseOptions(wordCount: 5);
+                        _currentPassword =
+                            PasswordGenerator.generatePassphrase(_phraseOpts);
+                      });
+                    },
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
 
@@ -528,6 +608,36 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
       );
     }
     return TextSpan(children: spans);
+  }
+}
+
+class _PresetChip extends StatelessWidget {
+  const _PresetChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: LockrColors.surface,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: LockrColors.border),
+        ),
+        child: Text(
+          label,
+          style: LockrText.mono(
+            fontSize: 10,
+            color: LockrColors.textSecondary,
+          ),
+        ),
+      ),
+    );
   }
 }
 

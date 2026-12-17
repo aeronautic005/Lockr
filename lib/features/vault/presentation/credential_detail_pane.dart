@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,6 +46,14 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
   bool _loadingSecrets = false;
   bool _historyExpanded = false;
   final Map<String, String> _revealedHistory = {};
+  String? _recentlyCopiedKey;
+  Timer? _copiedResetTimer;
+
+  @override
+  void dispose() {
+    _copiedResetTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -105,7 +115,11 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
     }
   }
 
-  Future<void> _copySecret(String value, {required String label}) async {
+  Future<void> _copySecret(
+    String value, {
+    required String label,
+    required String feedbackKey,
+  }) async {
     final clearSec =
         ref.read(vaultSessionProvider).header?.clipboardClearSeconds ?? 30;
     await ref.read(clipboardManagerProvider.notifier).copySensitive(
@@ -113,12 +127,19 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
           label: label,
           clearAfterSeconds: clearSec,
         );
+    _copiedResetTimer?.cancel();
+    if (mounted) {
+      setState(() => _recentlyCopiedKey = feedbackKey);
+      _copiedResetTimer = Timer(const Duration(milliseconds: 1500), () {
+        if (mounted) setState(() => _recentlyCopiedKey = null);
+      });
+    }
   }
 
   Future<void> _copyPassword() async {
     final clear = await _ensurePasswordDecrypted();
     if (clear == null) return;
-    await _copySecret(clear, label: 'Password');
+    await _copySecret(clear, label: 'Password', feedbackKey: 'password');
   }
 
   Future<void> _toggleHistoryReveal(PasswordHistory entry) async {
@@ -295,12 +316,19 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                   isMono: true,
                   trailing: IconButton(
                     tooltip: 'Copy username',
-                    onPressed: () =>
-                        _copySecret(cred.username, label: 'Username'),
-                    icon: const Icon(
-                      Icons.copy_rounded,
+                    onPressed: () => _copySecret(
+                      cred.username,
+                      label: 'Username',
+                      feedbackKey: 'username',
+                    ),
+                    icon: Icon(
+                      _recentlyCopiedKey == 'username'
+                          ? Icons.check_rounded
+                          : Icons.copy_rounded,
                       size: 17,
-                      color: LockrColors.textSecondary,
+                      color: _recentlyCopiedKey == 'username'
+                          ? LockrColors.statusSafe
+                          : LockrColors.textSecondary,
                     ),
                   ),
                 ),
@@ -340,10 +368,14 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                       IconButton(
                         tooltip: 'Copy password (auto-clears)',
                         onPressed: _copyPassword,
-                        icon: const Icon(
-                          Icons.copy_rounded,
+                        icon: Icon(
+                          _recentlyCopiedKey == 'password'
+                              ? Icons.check_rounded
+                              : Icons.copy_rounded,
                           size: 17,
-                          color: LockrColors.pureWhite,
+                          color: _recentlyCopiedKey == 'password'
+                              ? LockrColors.statusSafe
+                              : LockrColors.pureWhite,
                         ),
                       ),
                     ],
@@ -357,12 +389,19 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                     isMono: true,
                     trailing: IconButton(
                       tooltip: 'Copy URL',
-                      onPressed: () =>
-                          _copySecret(cred.websiteUrl!, label: 'Website URL'),
-                      icon: const Icon(
-                        Icons.copy_rounded,
+                      onPressed: () => _copySecret(
+                        cred.websiteUrl!,
+                        label: 'Website URL',
+                        feedbackKey: 'url',
+                      ),
+                      icon: Icon(
+                        _recentlyCopiedKey == 'url'
+                            ? Icons.check_rounded
+                            : Icons.copy_rounded,
                         size: 17,
-                        color: LockrColors.textSecondary,
+                        color: _recentlyCopiedKey == 'url'
+                            ? LockrColors.statusSafe
+                            : LockrColors.textSecondary,
                       ),
                     ),
                   ),
@@ -476,6 +515,29 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                       const _BadgePill(
                         label: 'REUSED PASSWORD',
                         color: LockrColors.statusDanger,
+                      ),
+                    if (score < 50 || widget.isReused || isAged)
+                      InkWell(
+                        onTap: widget.onEdit,
+                        borderRadius: BorderRadius.circular(5),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: LockrColors.pureWhite,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            'ROTATE PASSWORD →',
+                            style: LockrText.mono(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: LockrColors.canvas,
+                            ),
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -629,6 +691,7 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                                       await _copySecret(
                                         val,
                                         label: 'Previous Password',
+                                        feedbackKey: 'hist-${entry.id}',
                                       );
                                     },
                                     icon: const Icon(

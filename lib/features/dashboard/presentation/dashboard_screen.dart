@@ -87,8 +87,6 @@ class _DashboardBody extends StatelessWidget {
     final completedChecklist = checklist.where((c) => c.isCompleted).length;
     final totalChecklist = checklist.length;
     final nextTask = checklist.where((c) => !c.isCompleted).firstOrNull;
-    final featuredTip = tips.where((t) => !t.isRead).firstOrNull ??
-        (tips.isNotEmpty ? tips.first : null);
 
     final weakCount = credentials.where((c) => c.strengthScore < 50).length;
     final fairCount = credentials
@@ -112,6 +110,26 @@ class _DashboardBody extends StatelessWidget {
     final reusedCount = credentials
         .where((c) => (fpCounts[c.passwordHashFingerprint] ?? 0) > 1)
         .length;
+
+    // Contextual awareness nudge based on live vault posture
+    AwarenessTip? featuredTip;
+    String? nudgeReason;
+    if (reusedCount > 0) {
+      featuredTip = tips
+          .where((t) => t.id == 'tip-credential-stuffing')
+          .firstOrNull;
+      nudgeReason = 'RECOMMENDED · $reusedCount REUSED';
+    } else if (weakCount > 0) {
+      featuredTip =
+          tips.where((t) => t.id == 'tip-passphrases').firstOrNull;
+      nudgeReason = 'RECOMMENDED · $weakCount WEAK';
+    } else if (no2faCount > 0 && totalAccounts > 0) {
+      featuredTip =
+          tips.where((t) => t.id == 'tip-2fa-hierarchy').firstOrNull;
+      nudgeReason = 'RECOMMENDED · $no2faCount NO 2FA';
+    }
+    featuredTip ??= tips.where((t) => !t.isRead).firstOrNull ??
+        (tips.isNotEmpty ? tips.first : null);
 
     // Weighted Security Score (0–100) per ARCHITECTURE.md
     final checklistRatio =
@@ -183,6 +201,59 @@ class _DashboardBody extends StatelessWidget {
               ],
             ),
           ),
+          if (totalAccounts == 0) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              decoration: BoxDecoration(
+                color: LockrColors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: LockrColors.borderStrong),
+              ),
+              child: Wrap(
+                spacing: 14,
+                runSpacing: 10,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.verified_user_outlined,
+                        size: 18,
+                        color: LockrColors.slateBlue,
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        'Vault ready — add your first account or import a CSV to compute your live Security Score.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: LockrColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => context.go('/generator'),
+                        icon: const Icon(Icons.auto_awesome_outlined, size: 15),
+                        label: const Text('Generate Password'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => context.go('/settings'),
+                        icon: const Icon(Icons.table_chart_outlined, size: 15),
+                        label: const Text('Import CSV'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
 
           // Row 1: Hero Bento Row (Score Ring | Slate-Blue Next Action | Alert Stack)
@@ -254,6 +325,7 @@ class _DashboardBody extends StatelessWidget {
               );
               final tipTile = _WarmStoneTipTile(
                 tip: featuredTip,
+                badgeOverride: nudgeReason,
                 onOpenHub: () => context.go('/hub'),
               );
 
@@ -355,37 +427,53 @@ class _SecurityScoreTile extends StatelessWidget {
               letterSpacing: 1.1,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Center(
             child: SizedBox(
-              width: 148,
-              height: 148,
-              child: CustomPaint(
-                painter: _ScoreRingPainter(progress: progress),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        displayScore,
-                        style: LockrText.mono(
-                          fontSize: 36,
-                          fontWeight: FontWeight.w700,
+              width: 154,
+              height: 154,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: progress),
+                duration: const Duration(milliseconds: 650),
+                curve: Curves.easeOutCubic,
+                builder: (context, animatedProgress, _) => CustomPaint(
+                  painter: _ScoreRingPainter(progress: animatedProgress),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          displayScore,
+                          style: LockrText.mono(
+                            fontSize: 38,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        tierLabel,
-                        textAlign: TextAlign.center,
-                        style: LockrText.mono(
-                          fontSize: 9,
-                          color: LockrColors.textSecondary,
-                          letterSpacing: 0.8,
+                        const SizedBox(height: 4),
+                        Text(
+                          tierLabel,
+                          textAlign: TextAlign.center,
+                          style: LockrText.mono(
+                            fontSize: 9,
+                            color: LockrColors.textSecondary,
+                            letterSpacing: 0.8,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Center(
+            child: Text(
+              'STRENGTH · UNIQUENESS · 2FA · CHECKLIST',
+              style: LockrText.mono(
+                fontSize: 8.5,
+                color: LockrColors.textMuted,
+                letterSpacing: 0.7,
               ),
             ),
           ),
@@ -451,69 +539,105 @@ class _SlateActionTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: LockrColors.slateBlue,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'NEXT SECURITY STEP',
-                  style: LockrText.mono(
-                    fontSize: 11,
-                    color: LockrColors.pureWhite.withValues(alpha: 0.8),
-                    letterSpacing: 1.1,
-                  ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: LockrColors.slateBlue,
+          ),
+          child: Stack(
+            children: [
+              // Image 2–inspired subtle geometric wireframe accent
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _GeometricArcPainter(),
                 ),
-                const Icon(
-                  Icons.north_east_rounded,
-                  size: 18,
-                  color: LockrColors.pureWhite,
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'NEXT SECURITY STEP',
+                          style: LockrText.mono(
+                            fontSize: 11,
+                            color: LockrColors.pureWhite.withValues(alpha: 0.82),
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                        const Icon(
+                          Icons.north_east_rounded,
+                          size: 18,
+                          color: LockrColors.pureWhite,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      nextTask?.title ?? 'All checklist tasks complete',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: LockrColors.pureWhite,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      nextTask?.description ??
+                          'Your security hygiene checklist is 100% complete.',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: LockrColors.pureWhite.withValues(alpha: 0.82),
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      '$completed / $total COMPLETED',
+                      style: LockrText.mono(
+                        fontSize: 11,
+                        color: LockrColors.pureWhite.withValues(alpha: 0.9),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(
-              nextTask?.title ?? 'All checklist tasks complete',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: LockrColors.pureWhite,
-                height: 1.3,
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              nextTask?.description ??
-                  'Your security hygiene checklist is 100% complete.',
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                color: LockrColors.pureWhite.withValues(alpha: 0.82),
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              '$completed / $total COMPLETED',
-              style: LockrText.mono(
-                fontSize: 11,
-                color: LockrColors.pureWhite.withValues(alpha: 0.9),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _GeometricArcPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = LockrColors.pureWhite.withValues(alpha: 0.14)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    final center = Offset(size.width * 0.92, size.height * 0.08);
+    canvas.drawCircle(center, size.width * 0.44, paint);
+    canvas.drawCircle(center, size.width * 0.26, paint);
+    canvas.drawLine(
+      Offset(size.width * 0.45, 0),
+      Offset(size.width, size.height * 0.55),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _AlertStackTile extends StatelessWidget {
@@ -879,13 +1003,20 @@ class _RecentActivityTile extends StatelessWidget {
 }
 
 class _WarmStoneTipTile extends StatelessWidget {
-  const _WarmStoneTipTile({required this.tip, required this.onOpenHub});
+  const _WarmStoneTipTile({
+    required this.tip,
+    required this.onOpenHub,
+    this.badgeOverride,
+  });
 
   final AwarenessTip? tip;
   final VoidCallback onOpenHub;
+  final String? badgeOverride;
 
   @override
   Widget build(BuildContext context) {
+    final badgeText = badgeOverride ??
+        'AWARENESS TIP · ${tip?.category.toUpperCase() ?? 'SECURITY'}';
     return InkWell(
       onTap: onOpenHub,
       borderRadius: BorderRadius.circular(10),
@@ -902,15 +1033,19 @@ class _WarmStoneTipTile extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'AWARENESS TIP · ${tip?.category.toUpperCase() ?? 'SECURITY'}',
-                  style: LockrText.mono(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: LockrColors.warmStoneDark.withValues(alpha: 0.7),
-                    letterSpacing: 1.0,
+                Flexible(
+                  child: Text(
+                    badgeText,
+                    overflow: TextOverflow.ellipsis,
+                    style: LockrText.mono(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: LockrColors.warmStoneDark.withValues(alpha: 0.72),
+                      letterSpacing: 0.9,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   width: 28,
                   height: 28,
