@@ -2199,7 +2199,8 @@ class _FinovoCategoryDonutCard extends StatelessWidget {
   }
 }
 
-/// ROW 2 CENTER: Finovo "Savings goals" -> "Security Checklist" Orange Progress Bars.
+/// ROW 2 CENTER: Finovo "Savings goals" -> "Security Goals" with unified
+/// icon badges, overall subtitle, and clean progress rows.
 class _FinovoChecklistProgressCard extends StatelessWidget {
   const _FinovoChecklistProgressCard({
     required this.checklist,
@@ -2211,57 +2212,78 @@ class _FinovoChecklistProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final groups = ['Passwords', 'Accounts', 'Device'];
+    final totalDone = checklist.where((i) => i.isCompleted).length;
+    final totalAll = checklist.length;
+    final groups = [
+      (
+        key: 'Passwords',
+        title: 'Password Hygiene',
+        icon: Icons.key_outlined,
+      ),
+      (
+        key: 'Accounts',
+        title: 'Account Protection',
+        icon: Icons.verified_user_outlined,
+      ),
+      (
+        key: 'Device',
+        title: 'Device & Backups',
+        icon: Icons.laptop_outlined,
+      ),
+    ];
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: _finovoCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // Balanced Header matching Accounts by Category
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Security Goals',
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                  color: LockrColors.pureWhite,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Security Goals',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: LockrColors.pureWhite,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$totalDone of $totalAll checklist tasks completed',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: LockrColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: LockrColors.surfaceElevated,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  '${checklist.length}',
-                  style: LockrText.mono(
-                    fontSize: 10.5,
-                    color: LockrColors.textSecondary,
-                  ),
-                ),
-              ),
-              const Spacer(),
               InkWell(
                 onTap: onOpenHub,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(999),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
+                    horizontal: 11,
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
                     color: LockrColors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: LockrColors.border),
                   ),
                   child: const Text(
-                    'Open Hub',
+                    'Open Hub ›',
                     style: TextStyle(
                       fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
                       color: LockrColors.textPrimary,
                     ),
                   ),
@@ -2270,102 +2292,126 @@ class _FinovoChecklistProgressCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
+
+          // 3 Clean Recessed Progress Rows
           ...groups.asMap().entries.map((entry) {
             final idx = entry.key;
-            final cat = entry.value;
-            final items = cat == 'Device'
+            final g = entry.value;
+            final items = g.key == 'Device'
                 ? checklist
-                    .where((i) => i.category == 'Device' || i.category == 'Backups')
+                    .where((i) =>
+                        i.category == 'Device' || i.category == 'Backups')
                     .toList()
-                : checklist.where((i) => i.category == cat).toList();
+                : checklist.where((i) => i.category == g.key).toList();
             final done = items.where((i) => i.isCompleted).length;
             final total = items.length;
             final ratio = total == 0 ? 0.0 : done / total;
             final pct = (ratio * 100).round();
-            final isHighlighted = idx == 1;
+            final isComplete = total > 0 && done == total;
+            final inProgress = done > 0 && !isComplete;
 
             return Padding(
-              padding: EdgeInsets.only(bottom: idx < groups.length - 1 ? 14 : 0),
+              padding: EdgeInsets.only(bottom: idx < groups.length - 1 ? 10 : 0),
               child: InkWell(
                 onTap: onOpenHub,
-                borderRadius: BorderRadius.circular(8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            gradient: isHighlighted
-                                ? LockrColors.orangeGradient
-                                : null,
-                            color: isHighlighted
-                                ? null
-                                : LockrColors.surfaceElevated,
-                            borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    color: LockrColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: LockrColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              gradient: isComplete
+                                  ? null
+                                  : inProgress
+                                      ? LockrColors.orangeGradient
+                                      : null,
+                              color: isComplete
+                                  ? LockrColors.statusSafe
+                                      .withValues(alpha: 0.16)
+                                  : inProgress
+                                      ? null
+                                      : LockrColors.surfaceElevated,
+                              borderRadius: BorderRadius.circular(8),
+                              border: inProgress
+                                  ? null
+                                  : Border.all(color: LockrColors.border),
+                            ),
+                            child: Icon(
+                              isComplete ? Icons.check_rounded : g.icon,
+                              size: 15,
+                              color: isComplete
+                                  ? LockrColors.statusSafe
+                                  : inProgress
+                                      ? LockrColors.warmStoneDark
+                                      : LockrColors.orangeLight,
+                            ),
                           ),
-                          child: Icon(
-                            cat == 'Passwords'
-                                ? Icons.key_outlined
-                                : cat == 'Accounts'
-                                    ? Icons.verified_user_outlined
-                                    : Icons.laptop_outlined,
-                            size: 15,
-                            color: isHighlighted
-                                ? LockrColors.warmStoneDark
-                                : LockrColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                cat == 'Device' ? 'Device & Backups' : '$cat Hygiene',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: LockrColors.pureWhite,
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  g.title,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: LockrColors.pureWhite,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                '$done of $total completed',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: LockrColors.textSecondary,
+                                const SizedBox(height: 1),
+                                Text(
+                                  '$done of $total completed',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: LockrColors.textSecondary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        Text(
-                          '$pct%',
-                          style: LockrText.mono(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: isHighlighted
-                                ? LockrColors.orangeLight
-                                : LockrColors.textPrimary,
+                          Text(
+                            '$pct%',
+                            style: LockrText.mono(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: isComplete
+                                  ? LockrColors.statusSafe
+                                  : inProgress
+                                      ? LockrColors.orangeLight
+                                      : LockrColors.textSecondary,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: ratio,
-                        minHeight: 5,
-                        backgroundColor: LockrColors.border,
-                        color: isHighlighted
-                            ? LockrColors.orange
-                            : LockrColors.pureWhite,
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 9),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: ratio,
+                          minHeight: 4.5,
+                          backgroundColor: LockrColors.border,
+                          color: isComplete
+                              ? LockrColors.statusSafe
+                              : LockrColors.orange,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
