@@ -296,7 +296,7 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
     final todayStr = '${now.day} ${months[now.month - 1]} ${now.year}';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 26),
+      padding: const EdgeInsets.fromLTRB(26, 22, 26, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -422,7 +422,7 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
 
           // Finovo 3-Row Responsive Bento Grid
           LayoutBuilder(
@@ -516,14 +516,14 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(flex: 5, child: scoreHero),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 16),
                           Expanded(flex: 3, child: kpiQuad),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 16),
                           Expanded(flex: 4, child: capsuleChart),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
 
                     // ROW 2 (4 : 4 : 4)
                     IntrinsicHeight(
@@ -531,14 +531,14 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(flex: 4, child: donutCard),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 16),
                           Expanded(flex: 4, child: checklistCard),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 16),
                           Expanded(flex: 4, child: quickCopyCard),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
 
                     // ROW 3 (8 : 4)
                     IntrinsicHeight(
@@ -546,14 +546,14 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(flex: 8, child: activityTable),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 16),
                           Expanded(
                             flex: 4,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Expanded(child: orangeVaultCard),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 16),
                                 tickMeterCard,
                               ],
                             ),
@@ -644,16 +644,16 @@ class _FinovoScoreHeroCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: LockrColors.border),
           gradient: RadialGradient(
-            center: const Alignment(0.85, -0.75),
-            radius: 1.05,
+            center: const Alignment(0.85, -0.78),
+            radius: 1.0,
             colors: [
-              LockrColors.orange.withValues(alpha: 0.24),
-              LockrColors.orangeDeep.withValues(alpha: 0.08),
+              LockrColors.orange.withValues(alpha: 0.18),
+              LockrColors.orangeDeep.withValues(alpha: 0.05),
               LockrColors.surface,
             ],
           ),
         ),
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -793,33 +793,43 @@ class _FinovoScoreHeroCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // Bottom 3 Mini-Tier Sub-Cards (Finovo USD | EUR | GBP wallet strip)
-            Row(
-              children: [
-                Expanded(
-                  child: _MiniTierBox(
-                    label: 'STRONG',
-                    count: strongCount,
-                    dotColor: LockrColors.statusSafe,
-                  ),
+            // Unified Clean Tier Tray (replaces 3 separate bordered boxes)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: LockrColors.canvas.withValues(alpha: 0.58),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: LockrColors.border),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _MiniTierBox(
+                        label: 'STRONG',
+                        count: strongCount,
+                        dotColor: LockrColors.statusSafe,
+                      ),
+                    ),
+                    const VerticalDivider(width: 20, color: LockrColors.border),
+                    Expanded(
+                      child: _MiniTierBox(
+                        label: 'FAIR',
+                        count: fairCount,
+                        dotColor: LockrColors.orangeLight,
+                      ),
+                    ),
+                    const VerticalDivider(width: 20, color: LockrColors.border),
+                    Expanded(
+                      child: _MiniTierBox(
+                        label: 'WEAK',
+                        count: weakCount,
+                        dotColor: LockrColors.statusDanger,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _MiniTierBox(
-                    label: 'FAIR',
-                    count: fairCount,
-                    dotColor: LockrColors.orangeLight,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _MiniTierBox(
-                    label: 'WEAK',
-                    count: weakCount,
-                    dotColor: LockrColors.statusDanger,
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ),
@@ -884,47 +894,39 @@ class _MiniTierBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        color: LockrColors.canvas.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: LockrColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: dotColor,
-                  shape: BoxShape.circle,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: LockrText.mono(
-                  fontSize: 9.5,
-                  color: LockrColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            '$count',
-            style: LockrText.mono(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: LockrColors.pureWhite,
             ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: LockrText.mono(
+                fontSize: 9.5,
+                color: LockrColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Text(
+          '$count',
+          style: LockrText.mono(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: LockrColors.pureWhite,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -1266,73 +1268,92 @@ class _FinovoActivityCapsuleChart extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // 7-Day Stacked Capsule Bars (Finovo style)
+          // 7-Day Stacked Capsule Bars with faint horizontal gridlines
           SizedBox(
-            height: 124,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: List.generate(dayLabels.length, (i) {
-                final isToday = i == dayLabels.length - 1;
-                final unlocks = unlockCounts[i];
-                final changes = changeCounts[i];
-                final total = unlocks + changes;
-                final topH = total == 0
-                    ? 12.0
-                    : ((changes / maxDay) * 46.0).clamp(changes > 0 ? 10.0 : 0.0, 46.0);
-                final botH = total == 0
-                    ? 14.0
-                    : ((unlocks / maxDay) * 46.0).clamp(unlocks > 0 ? 12.0 : 0.0, 46.0);
-
-                return Expanded(
+            height: 126,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  bottom: 22,
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      if (topH > 0)
-                        Container(
-                          width: 14,
-                          height: topH,
-                          decoration: BoxDecoration(
-                            gradient: isToday
-                                ? LockrColors.orangeGradient
-                                : null,
-                            color: isToday
-                                ? null
-                                : LockrColors.orange.withValues(
-                                    alpha: total == 0 ? 0.14 : 0.42,
-                                  ),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                        ),
-                      const SizedBox(height: 4),
-                      if (botH > 0)
-                        Container(
-                          width: 14,
-                          height: botH,
-                          decoration: BoxDecoration(
-                            color: isToday
-                                ? LockrColors.pureWhite
-                                : LockrColors.borderStrong.withValues(
-                                    alpha: total == 0 ? 0.45 : 0.9,
-                                  ),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                        ),
-                      const SizedBox(height: 8),
-                      Text(
-                        dayLabels[i],
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight:
-                              isToday ? FontWeight.w700 : FontWeight.w400,
-                          color: isToday
-                              ? LockrColors.pureWhite
-                              : LockrColors.textMuted,
-                        ),
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: List.generate(
+                      3,
+                      (_) => Divider(
+                        height: 1,
+                        color: LockrColors.border.withValues(alpha: 0.6),
                       ),
-                    ],
+                    ),
                   ),
-                );
-              }),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: List.generate(dayLabels.length, (i) {
+                    final isToday = i == dayLabels.length - 1;
+                    final unlocks = unlockCounts[i];
+                    final changes = changeCounts[i];
+                    final total = unlocks + changes;
+                    final topH = total == 0
+                        ? 12.0
+                        : ((changes / maxDay) * 46.0)
+                            .clamp(changes > 0 ? 10.0 : 0.0, 46.0);
+                    final botH = total == 0
+                        ? 14.0
+                        : ((unlocks / maxDay) * 46.0)
+                            .clamp(unlocks > 0 ? 12.0 : 0.0, 46.0);
+
+                    return Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (topH > 0)
+                            Container(
+                              width: 14,
+                              height: topH,
+                              decoration: BoxDecoration(
+                                gradient: isToday
+                                    ? LockrColors.orangeGradient
+                                    : null,
+                                color: isToday
+                                    ? null
+                                    : LockrColors.orange.withValues(
+                                        alpha: total == 0 ? 0.14 : 0.42,
+                                      ),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                          const SizedBox(height: 4),
+                          if (botH > 0)
+                            Container(
+                              width: 14,
+                              height: botH,
+                              decoration: BoxDecoration(
+                                color: isToday
+                                    ? LockrColors.pureWhite
+                                    : LockrColors.borderStrong.withValues(
+                                        alpha: total == 0 ? 0.45 : 0.9,
+                                      ),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                          const SizedBox(height: 8),
+                          Text(
+                            dayLabels[i],
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight:
+                                  isToday ? FontWeight.w700 : FontWeight.w400,
+                              color: isToday
+                                  ? LockrColors.pureWhite
+                                  : LockrColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ),
+              ],
             ),
           ),
         ],
@@ -1751,9 +1772,10 @@ class _FinovoQuickCopyCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Circular Account Avatar Row (Finovo contacts row)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // Circular Account Avatar Row (evenly spaced, never stretched awkwardly)
+          Wrap(
+            spacing: 14,
+            runSpacing: 10,
             children: [
               InkWell(
                 onTap: onAddAccount,
@@ -2038,8 +2060,48 @@ class _FinovoActivityTableCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+          // Crisp Finovo Table Column Header
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                const SizedBox(width: 40),
+                Expanded(
+                  child: Text(
+                    'EVENT',
+                    style: LockrText.mono(
+                      fontSize: 9.5,
+                      color: LockrColors.textMuted,
+                      letterSpacing: 0.9,
+                    ),
+                  ),
+                ),
+                Text(
+                  'TIME',
+                  style: LockrText.mono(
+                    fontSize: 9.5,
+                    color: LockrColors.textMuted,
+                    letterSpacing: 0.9,
+                  ),
+                ),
+                const SizedBox(width: 24),
+                SizedBox(
+                  width: 68,
+                  child: Text(
+                    'STATUS',
+                    textAlign: TextAlign.right,
+                    style: LockrText.mono(
+                      fontSize: 9.5,
+                      color: LockrColors.textMuted,
+                      letterSpacing: 0.9,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const Divider(height: 1),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           if (logs.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
