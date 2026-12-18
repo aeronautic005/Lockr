@@ -13,7 +13,11 @@ import '../../checklist/data/security_hub_repository.dart';
 import '../../vault/data/vault_repository.dart';
 import '../../vault/presentation/vault_filter_provider.dart';
 
-/// Asymmetric Swiss-bento Security Command Dashboard (inspired by Image 2 & 4).
+/// Security Command Dashboard with a strict 4-tier visual hierarchy:
+/// - Tier 1 (Hero): Unified Slate-Blue Security Score + Breakdown + Audit Pills
+/// - Tier 2 (Analytics): Password Entropy Distribution Histogram
+/// - Tier 3 (Action): Quick-Access Accounts + Next Hygiene Step + Warm Stone Tip
+/// - Tier 4 (Footer): Quiet Recent Security Activity Strip
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
@@ -45,7 +49,7 @@ class DashboardScreen extends ConsumerWidget {
                   stream: db.watchRecentActivity(limit: 4),
                   builder: (context, logSnap) {
                     final logs = logSnap.data ?? const <ActivityLog>[];
-                    return _RedesignedDashboardBody(
+                    return _HierarchyDashboardBody(
                       credentials: creds,
                       checklist: checklist,
                       tips: tips,
@@ -78,8 +82,8 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-class _RedesignedDashboardBody extends ConsumerStatefulWidget {
-  const _RedesignedDashboardBody({
+class _HierarchyDashboardBody extends ConsumerStatefulWidget {
+  const _HierarchyDashboardBody({
     required this.credentials,
     required this.checklist,
     required this.tips,
@@ -104,12 +108,12 @@ class _RedesignedDashboardBody extends ConsumerStatefulWidget {
   final ValueChanged<String> onOpenCredential;
 
   @override
-  ConsumerState<_RedesignedDashboardBody> createState() =>
-      _RedesignedDashboardBodyState();
+  ConsumerState<_HierarchyDashboardBody> createState() =>
+      _HierarchyDashboardBodyState();
 }
 
-class _RedesignedDashboardBodyState
-    extends ConsumerState<_RedesignedDashboardBody> {
+class _HierarchyDashboardBodyState
+    extends ConsumerState<_HierarchyDashboardBody> {
   String? _copiedCredId;
   Timer? _copiedTimer;
 
@@ -173,7 +177,6 @@ class _RedesignedDashboardBodyState
         .where((c) => (fpCounts[c.passwordHashFingerprint] ?? 0) > 1)
         .length;
 
-    // Score & sub-factor breakdown
     final checklistRatio =
         totalChecklist == 0 ? 0.0 : completedChecklist / totalChecklist;
     double strengthFactor = 0;
@@ -218,7 +221,6 @@ class _RedesignedDashboardBodyState
     featuredTip ??= tips.where((t) => !t.isRead).firstOrNull ??
         (tips.isNotEmpty ? tips.first : null);
 
-    // Quick-access accounts: Favorites first, then most recently updated (max 4)
     final quickAccounts = [...creds]..sort((a, b) {
         if (a.isFavorite != b.isFavorite) return a.isFavorite ? -1 : 1;
         return b.updatedAt.compareTo(a.updatedAt);
@@ -226,19 +228,19 @@ class _RedesignedDashboardBodyState
     final topQuick = quickAccounts.take(4).toList();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Editorial Command Header
+          // Header: Quiet utility bar + single primary white CTA
           Wrap(
             spacing: 16,
             runSpacing: 12,
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'Security Command',
@@ -249,41 +251,28 @@ class _RedesignedDashboardBodyState
                       color: LockrColors.pureWhite,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: LockrColors.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: LockrColors.border),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: LockrColors.statusSafe,
-                            shape: BoxShape.circle,
-                          ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: LockrColors.statusSafe,
+                          shape: BoxShape.circle,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          widget.autoLockMinutes == 0
-                              ? 'ENCRYPTED · LOCK ON MINIMIZE'
-                              : 'ENCRYPTED · AUTO-LOCK ${widget.autoLockMinutes}M',
-                          style: LockrText.mono(
-                            fontSize: 9.5,
-                            color: LockrColors.textSecondary,
-                            letterSpacing: 0.6,
-                          ),
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        'ZERO-KNOWLEDGE VAULT · $totalAccounts ACCOUNTS · ${(twoFaRatio * 100).round()}% 2FA',
+                        style: LockrText.mono(
+                          fontSize: 10,
+                          color: LockrColors.textMuted,
+                          letterSpacing: 0.7,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -293,8 +282,12 @@ class _RedesignedDashboardBodyState
                 children: [
                   OutlinedButton.icon(
                     onPressed: () => context.go('/generator'),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: LockrColors.border),
+                      foregroundColor: LockrColors.textSecondary,
+                    ),
                     icon: const Icon(Icons.auto_awesome_outlined, size: 15),
-                    label: const Text('Generate'),
+                    label: const Text('Generator'),
                   ),
                   FilledButton.icon(
                     onPressed: () => context.go('/vault'),
@@ -305,21 +298,24 @@ class _RedesignedDashboardBodyState
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
 
-          // 2. Pixel-Aligned Architectural Bento Grid (Desktop) / Stacked (Mobile)
+          // Main 2-Row Flush Bento Layout
           LayoutBuilder(
             builder: (context, constraints) {
-              final isDesktop = constraints.maxWidth >= 980;
-              final isTablet =
-                  constraints.maxWidth >= 640 && constraints.maxWidth < 980;
+              final isDesktop = constraints.maxWidth >= 960;
 
-              final scoreHero = _SlateScoreHeroCard(
+              final heroCard = _UnifiedSecurityHeroCard(
                 score: score,
                 strengthFactor: strengthFactor,
                 uniqueFactor: uniqueFactor,
                 twoFaFreshFactor: twoFaFreshFactor,
                 checklistFactor: checklistRatio,
+                weakCount: weakCount,
+                reusedCount: reusedCount,
+                agedCount: agedCount,
+                no2faCount: no2faCount,
+                onSelectAudit: widget.onSelectAuditFilter,
               );
 
               final histogramCard = _StrengthHistogramCard(
@@ -331,28 +327,16 @@ class _RedesignedDashboardBodyState
                     widget.onSelectAuditFilter(VaultAuditFilter.weak),
               );
 
-              final auditMatrix = _AuditAlertMatrix(
-                weakCount: weakCount,
-                reusedCount: reusedCount,
-                agedCount: agedCount,
-                no2faCount: no2faCount,
-                stretchHeight: isDesktop,
-                onSelect: widget.onSelectAuditFilter,
-              );
-
               final quickAccessCard = _QuickAccessVaultCard(
                 accounts: topQuick,
-                totalAccounts: totalAccounts,
-                twoFaPct: (twoFaRatio * 100).round(),
-                completedChecklist: completedChecklist,
-                totalChecklist: totalChecklist,
                 copiedId: _copiedCredId,
                 onCopy: _quickCopy,
                 onOpen: widget.onOpenCredential,
                 onAddFirst: () => context.go('/vault'),
+                onViewAll: () => context.go('/vault'),
               );
 
-              final nextStepCard = _InteractiveNextStepCard(
+              final nextStepCard = _SubtleNextStepCard(
                 nextTask: nextTask,
                 completed: completedChecklist,
                 total: totalChecklist,
@@ -362,7 +346,7 @@ class _RedesignedDashboardBodyState
                     : null,
               );
 
-              final warmStoneTip = _CompactWarmStoneTip(
+              final warmStoneTip = _EditorialWarmStoneTip(
                 tip: featuredTip,
                 badgeOverride: nudgeReason,
                 onOpenHub: () => context.go('/hub'),
@@ -372,35 +356,33 @@ class _RedesignedDashboardBodyState
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Row 1 (Shared exact height, 5 : 4 : 3)
+                    // ROW 1 (Tier 1 Hero [7] + Tier 2 Histogram [5])
                     IntrinsicHeight(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(flex: 5, child: scoreHero),
-                          const SizedBox(width: 12),
-                          Expanded(flex: 4, child: histogramCard),
-                          const SizedBox(width: 12),
-                          Expanded(flex: 3, child: auditMatrix),
+                          Expanded(flex: 7, child: heroCard),
+                          const SizedBox(width: 14),
+                          Expanded(flex: 5, child: histogramCard),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
 
-                    // Row 2 (Shared exact height, 7 : 5)
+                    // ROW 2 (Tier 3 Workspace: Quick Access [7] + Action Stack [5])
                     IntrinsicHeight(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(flex: 7, child: quickAccessCard),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 14),
                           Expanded(
                             flex: 5,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Expanded(child: nextStepCard),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 14),
                                 Expanded(child: warmStoneTip),
                               ],
                             ),
@@ -412,61 +394,26 @@ class _RedesignedDashboardBodyState
                 );
               }
 
-              if (isTablet) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(flex: 6, child: scoreHero),
-                          const SizedBox(width: 12),
-                          Expanded(flex: 4, child: auditMatrix),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    histogramCard,
-                    const SizedBox(height: 12),
-                    quickAccessCard,
-                    const SizedBox(height: 12),
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: nextStepCard),
-                          const SizedBox(width: 12),
-                          Expanded(child: warmStoneTip),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              }
-
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  scoreHero,
-                  const SizedBox(height: 12),
-                  auditMatrix,
-                  const SizedBox(height: 12),
+                  heroCard,
+                  const SizedBox(height: 14),
                   histogramCard,
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   quickAccessCard,
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   nextStepCard,
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   warmStoneTip,
                 ],
               );
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
-          // 3. Compact Bottom Activity Timeline Strip
-          _ActivityStripCard(
+          // TIER 4: Quiet Utility Activity Footer
+          _QuietActivityFooter(
             logs: widget.logs,
             onViewAll: () => context.go('/logs'),
           ),
@@ -476,15 +423,21 @@ class _RedesignedDashboardBodyState
   }
 }
 
-/// Image 2–inspired Slate-Blue Hero Card displaying oversized Security Score,
-/// animated radial arc, geometric wireframe lines, and 4-factor score breakdown.
-class _SlateScoreHeroCard extends StatelessWidget {
-  const _SlateScoreHeroCard({
+/// TIER 1 FOCAL ANCHOR:
+/// Unified Slate-Blue Security Posture Hero combining oversized Score,
+/// animated radial ring, 4-factor breakdown, and clickable Audit Pills.
+class _UnifiedSecurityHeroCard extends StatelessWidget {
+  const _UnifiedSecurityHeroCard({
     required this.score,
     required this.strengthFactor,
     required this.uniqueFactor,
     required this.twoFaFreshFactor,
     required this.checklistFactor,
+    required this.weakCount,
+    required this.reusedCount,
+    required this.agedCount,
+    required this.no2faCount,
+    required this.onSelectAudit,
   });
 
   final int? score;
@@ -492,6 +445,11 @@ class _SlateScoreHeroCard extends StatelessWidget {
   final double uniqueFactor;
   final double twoFaFreshFactor;
   final double checklistFactor;
+  final int weakCount;
+  final int reusedCount;
+  final int agedCount;
+  final int no2faCount;
+  final ValueChanged<VaultAuditFilter> onSelectAudit;
 
   @override
   Widget build(BuildContext context) {
@@ -502,18 +460,18 @@ class _SlateScoreHeroCard extends StatelessWidget {
             ? 'STRONG POSTURE'
             : score! >= 50
                 ? 'FAIR POSTURE'
-                : 'AT RISK';
+                : 'ACTION REQUIRED';
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF566D92),
-              Color(0xFF425472),
+              Color(0xFF566E94),
+              Color(0xFF3E506E),
             ],
           ),
         ),
@@ -523,15 +481,17 @@ class _SlateScoreHeroCard extends StatelessWidget {
               child: CustomPaint(painter: _HeroWireframePainter()),
             ),
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  // Top Eyebrow + Posture Pill
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'SECURITY SCORE',
+                        'OVERALL SECURITY POSTURE',
                         style: LockrText.mono(
                           fontSize: 10.5,
                           color: LockrColors.pureWhite.withValues(alpha: 0.78),
@@ -540,12 +500,12 @@ class _SlateScoreHeroCard extends StatelessWidget {
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
+                          horizontal: 9,
+                          vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: LockrColors.canvas.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(4),
+                          color: LockrColors.canvas.withValues(alpha: 0.28),
+                          borderRadius: BorderRadius.circular(5),
                         ),
                         child: Text(
                           tierLabel,
@@ -558,113 +518,160 @@ class _SlateScoreHeroCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
 
-                  // Score Readout + Animated Ring side-by-side (zero wasted void!)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Text(
-                                  score?.toString() ?? '—',
-                                  style: LockrText.mono(
-                                    fontSize: 52,
-                                    fontWeight: FontWeight.w700,
-                                    color: LockrColors.pureWhite,
-                                    height: 1.0,
+                  // Middle: Giant Score + Ring (Left) | 4-Factor Breakdown (Right)
+                  LayoutBuilder(
+                    builder: (context, c) {
+                      final wide = c.maxWidth >= 460;
+                      final scoreCluster = Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 88,
+                            height: 88,
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween<double>(begin: 0, end: progress),
+                              duration: const Duration(milliseconds: 700),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, val, _) => CustomPaint(
+                                painter: _WhiteArcRingPainter(progress: val),
+                                child: Center(
+                                  child: Text(
+                                    score?.toString() ?? '—',
+                                    style: LockrText.mono(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w700,
+                                      color: LockrColors.pureWhite,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  '/ 100',
-                                  style: LockrText.mono(
-                                    fontSize: 14,
-                                    color: LockrColors.pureWhite
-                                        .withValues(alpha: 0.65),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              score == null
-                                  ? 'Add accounts to compute live vault health'
-                                  : 'Live posture across passwords, 2FA & hygiene',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: LockrColors.pureWhite
-                                    .withValues(alpha: 0.8),
-                                height: 1.35,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      SizedBox(
-                        width: 84,
-                        height: 84,
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween<double>(begin: 0, end: progress),
-                          duration: const Duration(milliseconds: 700),
-                          curve: Curves.easeOutCubic,
-                          builder: (context, val, _) => CustomPaint(
-                            painter: _WhiteArcRingPainter(progress: val),
-                            child: Center(
-                              child: Text(
-                                '${(val * 100).round()}%',
-                                style: LockrText.mono(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: LockrColors.pureWhite,
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
+                          const SizedBox(width: 18),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    score != null ? '$score%' : 'READY',
+                                    style: LockrText.mono(
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w700,
+                                      color: LockrColors.pureWhite,
+                                      height: 1.0,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                score == null
+                                    ? 'Add accounts to begin audit'
+                                    : 'Weighted vault health index',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: LockrColors.pureWhite
+                                      .withValues(alpha: 0.78),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
 
-                  // 4-Factor Live Breakdown Mini-Bars
+                      final breakdown = Column(
+                        children: [
+                          _FactorMiniBar(
+                            label: 'STRENGTH',
+                            value: strengthFactor,
+                          ),
+                          const SizedBox(height: 8),
+                          _FactorMiniBar(
+                            label: 'UNIQUENESS',
+                            value: uniqueFactor,
+                          ),
+                          const SizedBox(height: 8),
+                          _FactorMiniBar(
+                            label: '2FA & AGE',
+                            value: twoFaFreshFactor,
+                          ),
+                          const SizedBox(height: 8),
+                          _FactorMiniBar(
+                            label: 'CHECKLIST',
+                            value: checklistFactor,
+                          ),
+                        ],
+                      );
+
+                      if (wide) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(flex: 5, child: scoreCluster),
+                            const SizedBox(width: 22),
+                            Expanded(flex: 5, child: breakdown),
+                          ],
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          scoreCluster,
+                          const SizedBox(height: 18),
+                          breakdown,
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 22),
+
+                  // Bottom Dock: 4 Clickable Vault Audit Pills directly inside the Hero
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: LockrColors.canvas.withValues(alpha: 0.22),
+                      color: LockrColors.canvas.withValues(alpha: 0.28),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Column(
+                    child: Row(
                       children: [
-                        _FactorMiniBar(
-                          label: 'STRENGTH',
-                          weight: '40%',
-                          value: strengthFactor,
+                        Expanded(
+                          child: _HeroAuditPill(
+                            label: 'WEAK',
+                            count: weakCount,
+                            alertColor: LockrColors.statusDanger,
+                            onTap: () => onSelectAudit(VaultAuditFilter.weak),
+                          ),
                         ),
-                        const SizedBox(height: 7),
-                        _FactorMiniBar(
-                          label: 'UNIQUENESS',
-                          weight: '25%',
-                          value: uniqueFactor,
+                        Expanded(
+                          child: _HeroAuditPill(
+                            label: 'REUSED',
+                            count: reusedCount,
+                            alertColor: LockrColors.statusDanger,
+                            onTap: () => onSelectAudit(VaultAuditFilter.reused),
+                          ),
                         ),
-                        const SizedBox(height: 7),
-                        _FactorMiniBar(
-                          label: '2FA & FRESHNESS',
-                          weight: '15%',
-                          value: twoFaFreshFactor,
+                        Expanded(
+                          child: _HeroAuditPill(
+                            label: 'AGED 6M+',
+                            count: agedCount,
+                            alertColor: LockrColors.statusWarning,
+                            onTap: () => onSelectAudit(VaultAuditFilter.aged),
+                          ),
                         ),
-                        const SizedBox(height: 7),
-                        _FactorMiniBar(
-                          label: 'CHECKLIST',
-                          weight: '20%',
-                          value: checklistFactor,
+                        Expanded(
+                          child: _HeroAuditPill(
+                            label: 'NO 2FA',
+                            count: no2faCount,
+                            alertColor: LockrColors.statusWarning,
+                            onTap: () =>
+                                onSelectAudit(VaultAuditFilter.missing2fa),
+                          ),
                         ),
                       ],
                     ),
@@ -679,15 +686,66 @@ class _SlateScoreHeroCard extends StatelessWidget {
   }
 }
 
+class _HeroAuditPill extends StatelessWidget {
+  const _HeroAuditPill({
+    required this.label,
+    required this.count,
+    required this.alertColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final Color alertColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasIssue = count > 0;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: hasIssue ? alertColor : LockrColors.statusSafe,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                '$count $label',
+                overflow: TextOverflow.ellipsis,
+                style: LockrText.mono(
+                  fontSize: 10.5,
+                  fontWeight: hasIssue ? FontWeight.w700 : FontWeight.w500,
+                  color: hasIssue
+                      ? LockrColors.pureWhite
+                      : LockrColors.pureWhite.withValues(alpha: 0.65),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _FactorMiniBar extends StatelessWidget {
   const _FactorMiniBar({
     required this.label,
-    required this.weight,
     required this.value,
   });
 
   final String label;
-  final String weight;
   final double value;
 
   @override
@@ -696,12 +754,12 @@ class _FactorMiniBar extends StatelessWidget {
     return Row(
       children: [
         SizedBox(
-          width: 108,
+          width: 78,
           child: Text(
             label,
             style: LockrText.mono(
               fontSize: 9.5,
-              color: LockrColors.pureWhite.withValues(alpha: 0.8),
+              color: LockrColors.pureWhite.withValues(alpha: 0.78),
             ),
           ),
         ),
@@ -734,7 +792,8 @@ class _FactorMiniBar extends StatelessWidget {
   }
 }
 
-/// Editorial Vertical Strength Histogram + Segmented Health Proportion Bar.
+/// TIER 2 SUPPORTING VISUAL:
+/// Clean Monochrome + Semantic Password Entropy Distribution Histogram.
 class _StrengthHistogramCard extends StatelessWidget {
   const _StrengthHistogramCard({
     required this.veryStrong,
@@ -756,10 +815,10 @@ class _StrengthHistogramCard extends StatelessWidget {
     final maxBand = [veryStrong, strong, fair, weak, 1].reduce(math.max);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: LockrColors.surface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: LockrColors.border),
       ),
       child: Column(
@@ -772,18 +831,18 @@ class _StrengthHistogramCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'PASSWORD ENTROPY DISTRIBUTION',
+                    'ENTROPY DISTRIBUTION',
                     style: LockrText.mono(
                       fontSize: 10.5,
                       color: LockrColors.textSecondary,
                       letterSpacing: 1.1,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     total == 0
-                        ? 'No credentials analyzed yet'
-                        : '$total credentials across 4 strength tiers',
+                        ? 'Awaiting vault credentials'
+                        : '$total credentials across 4 tiers',
                     style: const TextStyle(
                       fontSize: 12,
                       color: LockrColors.textMuted,
@@ -802,10 +861,10 @@ class _StrengthHistogramCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: LockrColors.statusDanger.withValues(alpha: 0.16),
+                      color: LockrColors.statusDanger.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(5),
                       border: Border.all(
-                        color: LockrColors.statusDanger.withValues(alpha: 0.4),
+                        color: LockrColors.statusDanger.withValues(alpha: 0.35),
                       ),
                     ),
                     child: Text(
@@ -820,9 +879,8 @@ class _StrengthHistogramCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
 
-          // Vertical Columns (Image 2 & 4 proportioned bars, centered max width!)
           SizedBox(
             height: 148,
             child: Row(
@@ -837,7 +895,7 @@ class _StrengthHistogramCard extends StatelessWidget {
                     color: LockrColors.pureWhite,
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: _HistogramBar(
                     label: '70–84',
@@ -847,7 +905,7 @@ class _StrengthHistogramCard extends StatelessWidget {
                     color: LockrColors.slateBlue,
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: _HistogramBar(
                     label: '50–69',
@@ -857,7 +915,7 @@ class _StrengthHistogramCard extends StatelessWidget {
                     color: LockrColors.warmStone,
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: _HistogramBar(
                     label: '0–49',
@@ -870,13 +928,12 @@ class _StrengthHistogramCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          // Crisp Horizontal Proportion Bar
           ClipRRect(
             borderRadius: BorderRadius.circular(3),
             child: SizedBox(
-              height: 5,
+              height: 4,
               child: total == 0
                   ? Container(color: LockrColors.border)
                   : Row(
@@ -928,7 +985,7 @@ class _HistogramBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final targetHeight = count == 0 ? 6.0 : (ratio.clamp(0.15, 1.0) * 76.0);
+    final targetHeight = count == 0 ? 5.0 : (ratio.clamp(0.16, 1.0) * 76.0);
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
@@ -946,7 +1003,7 @@ class _HistogramBar extends StatelessWidget {
           duration: const Duration(milliseconds: 550),
           curve: Curves.easeOutCubic,
           builder: (context, h, _) => Container(
-            width: 38,
+            width: 34,
             height: h,
             decoration: BoxDecoration(
               color: count == 0 ? LockrColors.border : color,
@@ -978,47 +1035,38 @@ class _HistogramBar extends StatelessWidget {
   }
 }
 
-/// Quick-Access Pinned & Recent Accounts Card with 1-Click Copy & inline KPI strip.
+/// TIER 3 WORKSPACE (LEFT):
+/// Clean, low-noise Quick-Access Accounts list with ghost copy buttons.
 class _QuickAccessVaultCard extends StatelessWidget {
   const _QuickAccessVaultCard({
     required this.accounts,
-    required this.totalAccounts,
-    required this.twoFaPct,
-    required this.completedChecklist,
-    required this.totalChecklist,
     required this.copiedId,
     required this.onCopy,
     required this.onOpen,
     required this.onAddFirst,
+    required this.onViewAll,
   });
 
   final List<Credential> accounts;
-  final int totalAccounts;
-  final int twoFaPct;
-  final int completedChecklist;
-  final int totalChecklist;
   final String? copiedId;
   final ValueChanged<Credential> onCopy;
   final ValueChanged<String> onOpen;
   final VoidCallback onAddFirst;
+  final VoidCallback onViewAll;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: LockrColors.surface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: LockrColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: [
               Text(
                 'QUICK ACCESS · PINNED & RECENT',
@@ -1028,182 +1076,166 @@ class _QuickAccessVaultCard extends StatelessWidget {
                   letterSpacing: 1.1,
                 ),
               ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  _MiniStatPill(
-                    label: 'ACCOUNTS',
-                    value: totalAccounts.toString().padLeft(2, '0'),
+              const Spacer(),
+              TextButton(
+                onPressed: onViewAll,
+                style: TextButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'OPEN VAULT →',
+                  style: LockrText.mono(
+                    fontSize: 10,
+                    color: LockrColors.textMuted,
                   ),
-                  _MiniStatPill(label: '2FA', value: '$twoFaPct%'),
-                  _MiniStatPill(
-                    label: 'HYGIENE',
-                    value: '$completedChecklist/$totalChecklist',
-                  ),
-                ],
+                ),
               ),
             ],
           ),
           const SizedBox(height: 14),
           if (accounts.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: LockrColors.surfaceSubtle,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: LockrColors.border),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.key_outlined,
-                    size: 20,
-                    color: LockrColors.textMuted,
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text(
-                      'Add your first account to pin daily logins right here.',
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.key_outlined,
+                      size: 26,
+                      color: LockrColors.textMuted,
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'No accounts saved yet',
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 13.5,
                         color: LockrColors.textSecondary,
                       ),
                     ),
-                  ),
-                  FilledButton(
-                    onPressed: onAddFirst,
-                    child: const Text('Add'),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: onAddFirst,
+                      icon: const Icon(Icons.add, size: 15),
+                      label: const Text('Add First Account'),
+                    ),
+                  ],
+                ),
               ),
             )
           else
-            ...accounts.map((cred) {
+            ...accounts.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final cred = entry.value;
               final isCopied = copiedId == cred.id;
               final dotColor = cred.strengthScore >= 70
                   ? LockrColors.statusSafe
                   : cred.strengthScore >= 50
                       ? LockrColors.statusWarning
                       : LockrColors.statusDanger;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: InkWell(
-                  onTap: () => onOpen(cred.id),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: LockrColors.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: LockrColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 30,
-                          height: 30,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: LockrColors.surfaceElevated,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: LockrColors.borderStrong),
-                          ),
-                          child: Text(
-                            cred.title.isNotEmpty
-                                ? cred.title.substring(0, 1).toUpperCase()
-                                : '?',
-                            style: LockrText.mono(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
+
+              return Column(
+                children: [
+                  if (idx > 0)
+                    const Divider(height: 1, color: LockrColors.border),
+                  InkWell(
+                    onTap: () => onOpen(cred.id),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 11,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: LockrColors.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: LockrColors.border),
+                            ),
+                            child: Text(
+                              cred.title.isNotEmpty
+                                  ? cred.title.substring(0, 1).toUpperCase()
+                                  : '?',
+                              style: LockrText.mono(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      cred.title,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        cred.title,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                          color: LockrColors.textPrimary,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  if (cred.isFavorite) ...[
-                                    const SizedBox(width: 5),
-                                    const Icon(
-                                      Icons.star_rounded,
-                                      size: 12,
-                                      color: LockrColors.warmStone,
-                                    ),
+                                    if (cred.isFavorite) ...[
+                                      const SizedBox(width: 6),
+                                      const Icon(
+                                        Icons.star_rounded,
+                                        size: 13,
+                                        color: LockrColors.warmStone,
+                                      ),
+                                    ],
                                   ],
-                                ],
-                              ),
-                              Text(
-                                cred.username,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: LockrColors.textSecondary,
                                 ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: dotColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        OutlinedButton.icon(
-                          onPressed: () => onCopy(cred),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
+                                const SizedBox(height: 2),
+                                Text(
+                                  cred.username,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: LockrColors.textMuted,
+                                  ),
+                                ),
+                              ],
                             ),
-                            minimumSize: Size.zero,
-                            side: BorderSide(
+                          ),
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: dotColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          IconButton(
+                            tooltip: 'Copy password',
+                            onPressed: () => onCopy(cred),
+                            icon: Icon(
+                              isCopied
+                                  ? Icons.check_rounded
+                                  : Icons.copy_rounded,
+                              size: 16,
                               color: isCopied
                                   ? LockrColors.statusSafe
-                                  : LockrColors.borderStrong,
+                                  : LockrColors.textSecondary,
                             ),
                           ),
-                          icon: Icon(
-                            isCopied ? Icons.check_rounded : Icons.copy_rounded,
-                            size: 13,
-                            color: isCopied
-                                ? LockrColors.statusSafe
-                                : LockrColors.textPrimary,
-                          ),
-                          label: Text(
-                            isCopied ? 'COPIED' : 'COPY',
-                            style: LockrText.mono(
-                              fontSize: 10,
-                              color: isCopied
-                                  ? LockrColors.statusSafe
-                                  : LockrColors.textPrimary,
-                            ),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                ],
               );
             }),
         ],
@@ -1212,216 +1244,11 @@ class _QuickAccessVaultCard extends StatelessWidget {
   }
 }
 
-/// 2x2 Tactile Vulnerability Audit Matrix (stretches cleanly to match Row 1 height).
-class _AuditAlertMatrix extends StatelessWidget {
-  const _AuditAlertMatrix({
-    required this.weakCount,
-    required this.reusedCount,
-    required this.agedCount,
-    required this.no2faCount,
-    required this.onSelect,
-    this.stretchHeight = false,
-  });
-
-  final int weakCount;
-  final int reusedCount;
-  final int agedCount;
-  final int no2faCount;
-  final ValueChanged<VaultAuditFilter> onSelect;
-  final bool stretchHeight;
-
-  @override
-  Widget build(BuildContext context) {
-    final topRow = Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: _AuditCell(
-            label: 'WEAK',
-            count: weakCount,
-            alertColor: LockrColors.statusDanger,
-            onTap: () => onSelect(VaultAuditFilter.weak),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _AuditCell(
-            label: 'REUSED',
-            count: reusedCount,
-            alertColor: LockrColors.statusDanger,
-            onTap: () => onSelect(VaultAuditFilter.reused),
-          ),
-        ),
-      ],
-    );
-
-    final bottomRow = Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: _AuditCell(
-            label: 'AGED 6M+',
-            count: agedCount,
-            alertColor: LockrColors.statusWarning,
-            onTap: () => onSelect(VaultAuditFilter.aged),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _AuditCell(
-            label: 'NO 2FA',
-            count: no2faCount,
-            alertColor: LockrColors.statusWarning,
-            onTap: () => onSelect(VaultAuditFilter.missing2fa),
-          ),
-        ),
-      ],
-    );
-
-    if (stretchHeight) {
-      return Column(
-        children: [
-          Expanded(child: topRow),
-          const SizedBox(height: 10),
-          Expanded(child: bottomRow),
-        ],
-      );
-    }
-
-    return Column(
-      children: [
-        IntrinsicHeight(child: topRow),
-        const SizedBox(height: 10),
-        IntrinsicHeight(child: bottomRow),
-      ],
-    );
-  }
-}
-
-class _MiniStatPill extends StatelessWidget {
-  const _MiniStatPill({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: LockrColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: LockrColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$label ',
-            style: LockrText.mono(fontSize: 9, color: LockrColors.textMuted),
-          ),
-          Text(
-            value,
-            style: LockrText.mono(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: LockrColors.pureWhite,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AuditCell extends StatelessWidget {
-  const _AuditCell({
-    required this.label,
-    required this.count,
-    required this.alertColor,
-    required this.onTap,
-  });
-
-  final String label;
-  final int count;
-  final Color alertColor;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final active = count > 0;
-    final accent = active ? alertColor : LockrColors.statusSafe;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: LockrColors.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: active
-                ? alertColor.withValues(alpha: 0.45)
-                : LockrColors.border,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: accent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const Icon(
-                  Icons.north_east_rounded,
-                  size: 13,
-                  color: LockrColors.textMuted,
-                ),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 10),
-                Text(
-                  '$count',
-                  style: LockrText.mono(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                    color:
-                        active ? LockrColors.pureWhite : LockrColors.textMuted,
-                    height: 1.0,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  style: LockrText.mono(
-                    fontSize: 9.5,
-                    color: LockrColors.textSecondary,
-                    letterSpacing: 0.7,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Compact Interactive Next Security Step card with inline 1-click Complete.
-class _InteractiveNextStepCard extends StatelessWidget {
-  const _InteractiveNextStepCard({
+/// TIER 3 WORKSPACE (RIGHT TOP):
+/// Refined Next Hygiene Step with subdued secondary action so it doesn't
+/// compete with the primary Hero or top CTA.
+class _SubtleNextStepCard extends StatelessWidget {
+  const _SubtleNextStepCard({
     required this.nextTask,
     required this.completed,
     required this.total,
@@ -1438,11 +1265,11 @@ class _InteractiveNextStepCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: LockrColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: LockrColors.borderStrong),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: LockrColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1457,14 +1284,13 @@ class _InteractiveNextStepCard extends StatelessWidget {
                     'NEXT HYGIENE STEP',
                     style: LockrText.mono(
                       fontSize: 10,
-                      color: LockrColors.slateBlue,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.0,
+                      color: LockrColors.textSecondary,
+                      letterSpacing: 1.1,
                     ),
                   ),
                   const Spacer(),
                   Text(
-                    '$completed/$total',
+                    '$completed/$total DONE',
                     style: LockrText.mono(
                       fontSize: 10,
                       color: LockrColors.textMuted,
@@ -1476,20 +1302,20 @@ class _InteractiveNextStepCard extends StatelessWidget {
               Text(
                 nextTask?.title ?? 'All security tasks completed!',
                 style: const TextStyle(
-                  fontSize: 14.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                   height: 1.3,
                 ),
               ),
               if (nextTask?.description != null) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Text(
                   nextTask!.description!,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: LockrColors.textSecondary,
+                    color: LockrColors.textMuted,
                     height: 1.4,
                   ),
                 ),
@@ -1500,29 +1326,34 @@ class _InteractiveNextStepCard extends StatelessWidget {
           Row(
             children: [
               if (onToggleComplete != null)
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: onToggleComplete,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
+                FilledButton.icon(
+                  onPressed: onToggleComplete,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: LockrColors.surfaceElevated,
+                    foregroundColor: LockrColors.pureWhite,
+                    side: const BorderSide(color: LockrColors.borderStrong),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
                     ),
-                    icon: const Icon(Icons.check_rounded, size: 15),
-                    label: const Text('Mark Done'),
                   ),
+                  icon: const Icon(
+                    Icons.check_rounded,
+                    size: 15,
+                    color: LockrColors.statusSafe,
+                  ),
+                  label: const Text('Mark Done'),
                 ),
-              if (onToggleComplete != null) const SizedBox(width: 8),
-              OutlinedButton(
+              const Spacer(),
+              TextButton(
                 onPressed: onOpenHub,
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+                child: Text(
+                  'CHECKLIST →',
+                  style: LockrText.mono(
+                    fontSize: 10,
+                    color: LockrColors.textSecondary,
                   ),
                 ),
-                child: const Text('All'),
               ),
             ],
           ),
@@ -1532,9 +1363,10 @@ class _InteractiveNextStepCard extends StatelessWidget {
   }
 }
 
-/// Proportionally tight Warm Stone Awareness Tip Card (Image 2 bottom-right style).
-class _CompactWarmStoneTip extends StatelessWidget {
-  const _CompactWarmStoneTip({
+/// TIER 3 WORKSPACE (RIGHT BOTTOM):
+/// Editorial Warm Stone Contextual Tip (single warm accent anchoring bottom-right).
+class _EditorialWarmStoneTip extends StatelessWidget {
+  const _EditorialWarmStoneTip({
     required this.tip,
     required this.onOpenHub,
     this.badgeOverride,
@@ -1550,12 +1382,12 @@ class _CompactWarmStoneTip extends StatelessWidget {
         'DAILY TIP · ${tip?.category.toUpperCase() ?? 'SECURITY'}';
     return InkWell(
       onTap: onOpenHub,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: LockrColors.warmStone,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1570,14 +1402,14 @@ class _CompactWarmStoneTip extends StatelessWidget {
                     style: LockrText.mono(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w700,
-                      color: LockrColors.warmStoneDark.withValues(alpha: 0.7),
-                      letterSpacing: 0.8,
+                      color: LockrColors.warmStoneDark.withValues(alpha: 0.68),
+                      letterSpacing: 0.9,
                     ),
                   ),
                 ),
                 Container(
-                  width: 26,
-                  height: 26,
+                  width: 28,
+                  height: 28,
                   decoration: const BoxDecoration(
                     color: LockrColors.warmStoneDark,
                     shape: BoxShape.circle,
@@ -1599,20 +1431,20 @@ class _CompactWarmStoneTip extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: 15.5,
                     fontWeight: FontWeight.w700,
                     color: LockrColors.warmStoneDark,
                     height: 1.25,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Text(
                   tip?.summary ??
                       'Explore curated guides on phishing, suspicious links, and 2FA.',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: LockrColors.warmStoneDark.withValues(alpha: 0.78),
                     height: 1.4,
                   ),
@@ -1626,9 +1458,10 @@ class _CompactWarmStoneTip extends StatelessWidget {
   }
 }
 
-/// Sleek Full-Width Recent Activity Timeline Strip.
-class _ActivityStripCard extends StatelessWidget {
-  const _ActivityStripCard({
+/// TIER 4 QUIET UTILITY FOOTER:
+/// Subdued surface (`#101013`) sitting calmly below the primary workspace.
+class _QuietActivityFooter extends StatelessWidget {
+  const _QuietActivityFooter({
     required this.logs,
     required this.onViewAll,
   });
@@ -1639,10 +1472,10 @@ class _ActivityStripCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
+      padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
       decoration: BoxDecoration(
-        color: LockrColors.surface,
-        borderRadius: BorderRadius.circular(10),
+        color: LockrColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: LockrColors.border),
       ),
       child: Column(
@@ -1651,68 +1484,68 @@ class _ActivityStripCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                'RECENT SECURITY ACTIVITY',
+                'RECENT ACTIVITY',
                 style: LockrText.mono(
-                  fontSize: 10.5,
-                  color: LockrColors.textSecondary,
+                  fontSize: 10,
+                  color: LockrColors.textMuted,
                   letterSpacing: 1.1,
                 ),
               ),
               const Spacer(),
               TextButton(
                 onPressed: onViewAll,
+                style: TextButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 child: Text(
                   'FULL AUDIT LOG →',
                   style: LockrText.mono(
                     fontSize: 10,
-                    color: LockrColors.textSecondary,
+                    color: LockrColors.textMuted,
                   ),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 6),
           if (logs.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 10),
+              padding: EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 'No security events recorded yet.',
-                style: TextStyle(color: LockrColors.textMuted, fontSize: 12.5),
+                style: TextStyle(color: LockrColors.textMuted, fontSize: 12),
               ),
             )
           else
             ...logs.map(
               (log) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: LockrColors.surfaceElevated,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: LockrColors.border),
-                      ),
+                    SizedBox(
+                      width: 138,
                       child: Text(
                         log.eventType,
+                        overflow: TextOverflow.ellipsis,
                         style: LockrText.mono(
                           fontSize: 9.5,
                           color: log.eventType == 'UNLOCK_FAIL'
                               ? LockrColors.statusDanger
-                              : LockrColors.textSecondary,
+                              : LockrColors.textMuted,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         log.description,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12.5,
-                          color: LockrColors.textPrimary,
+                          color: LockrColors.textSecondary,
                         ),
                       ),
                     ),
@@ -1720,7 +1553,7 @@ class _ActivityStripCard extends StatelessWidget {
                     Text(
                       '${log.createdAt.hour.toString().padLeft(2, '0')}:${log.createdAt.minute.toString().padLeft(2, '0')}',
                       style: LockrText.mono(
-                        fontSize: 11,
+                        fontSize: 10.5,
                         color: LockrColors.textMuted,
                       ),
                     ),
@@ -1738,16 +1571,16 @@ class _HeroWireframePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = LockrColors.pureWhite.withValues(alpha: 0.11)
+      ..color = LockrColors.pureWhite.withValues(alpha: 0.1)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
 
-    final center = Offset(size.width * 0.94, size.height * 0.06);
-    canvas.drawCircle(center, size.width * 0.42, paint);
-    canvas.drawCircle(center, size.width * 0.25, paint);
+    final center = Offset(size.width * 0.96, size.height * 0.08);
+    canvas.drawCircle(center, size.width * 0.34, paint);
+    canvas.drawCircle(center, size.width * 0.20, paint);
     canvas.drawLine(
-      Offset(size.width * 0.48, 0),
-      Offset(size.width, size.height * 0.5),
+      Offset(size.width * 0.60, 0),
+      Offset(size.width, size.height * 0.52),
       paint,
     );
   }
