@@ -294,13 +294,19 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
     final todayStr = '${now.day} ${months[now.month - 1]} ${now.year}';
+    final greeting = now.hour < 12
+        ? 'Good morning'
+        : now.hour < 18
+            ? 'Good afternoon'
+            : 'Good evening';
+    final hasAlerts = weakCount > 0 || reusedCount > 0 || no2faCount > 0;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(26, 22, 26, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top Finovo Greeting & Search Bar
+          // Top Finovo Greeting + Full-Pill Capsule Utility Bar
           Wrap(
             spacing: 16,
             runSpacing: 12,
@@ -310,13 +316,13 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Security Overview',
-                    style: TextStyle(
-                      fontSize: 23,
+                  Text(
+                    greeting,
+                    style: const TextStyle(
+                      fontSize: 25,
                       fontWeight: FontWeight.w600,
                       color: LockrColors.pureWhite,
-                      letterSpacing: -0.4,
+                      letterSpacing: -0.5,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -334,21 +340,19 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  // 1. Full-Pill Search Capsule
                   InkWell(
                     onTap: () => showDialog<void>(
                       context: context,
                       builder: (_) => const QuickSearchDialog(),
                     ),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(999),
                     child: Container(
-                      width: 240,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 9,
-                      ),
+                      width: 256,
+                      padding: const EdgeInsets.fromLTRB(14, 9, 9, 9),
                       decoration: BoxDecoration(
                         color: LockrColors.surface,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(999),
                         border: Border.all(color: LockrColors.border),
                       ),
                       child: Row(
@@ -358,10 +362,11 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                             size: 16,
                             color: LockrColors.textMuted,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 9),
                           const Expanded(
                             child: Text(
-                              'Search accounts, tags...',
+                              'Search accounts, tags, tips',
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: LockrColors.textMuted,
@@ -369,18 +374,17 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
+                            width: 22,
+                            height: 22,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
                               color: LockrColors.surfaceElevated,
-                              borderRadius: BorderRadius.circular(4),
+                              shape: BoxShape.circle,
                             ),
                             child: Text(
                               '/',
                               style: LockrText.mono(
-                                fontSize: 10,
+                                fontSize: 10.5,
                                 color: LockrColors.textSecondary,
                               ),
                             ),
@@ -389,14 +393,16 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                       ),
                     ),
                   ),
+
+                  // 2. Full-Pill Date Capsule
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
+                      horizontal: 14,
+                      vertical: 10,
                     ),
                     decoration: BoxDecoration(
                       color: LockrColors.surface,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(999),
                       border: Border.all(color: LockrColors.border),
                     ),
                     child: Row(
@@ -404,18 +410,170 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                       children: [
                         const Icon(
                           Icons.calendar_today_outlined,
-                          size: 13,
+                          size: 13.5,
                           color: LockrColors.textSecondary,
                         ),
-                        const SizedBox(width: 7),
+                        const SizedBox(width: 8),
                         Text(
                           todayStr,
-                          style: LockrText.mono(
-                            fontSize: 11.5,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
                             color: LockrColors.textPrimary,
                           ),
                         ),
                       ],
+                    ),
+                  ),
+
+                  // 3. Circular Notification Bell Pill with Orange Alert Dot
+                  Tooltip(
+                    message: hasAlerts
+                        ? 'View security alerts & activity log'
+                        : 'Security activity log',
+                    child: InkWell(
+                      onTap: () => context.go('/logs'),
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: LockrColors.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: LockrColors.border),
+                        ),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            const Icon(
+                              Icons.notifications_none_rounded,
+                              size: 19,
+                              color: LockrColors.textPrimary,
+                            ),
+                            if (hasAlerts)
+                              Positioned(
+                                top: 9,
+                                right: 10,
+                                child: Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: LockrColors.orange,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: LockrColors.surface,
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // 4. Full-Pill Profile / Vault Capsule with Glowing Orange Avatar
+                  PopupMenuButton<String>(
+                    tooltip: 'Vault options',
+                    color: LockrColors.surfaceElevated,
+                    offset: const Offset(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: const BorderSide(color: LockrColors.borderStrong),
+                    ),
+                    onSelected: (value) {
+                      if (value == 'settings') {
+                        context.go('/settings');
+                      } else if (value == 'lock') {
+                        ref.read(vaultSessionProvider.notifier).lockVault();
+                      }
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(
+                        value: 'settings',
+                        child: Row(
+                          children: [
+                            Icon(Icons.settings_outlined, size: 16),
+                            SizedBox(width: 10),
+                            Text('Vault Settings', style: TextStyle(fontSize: 13)),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'lock',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.lock_outline,
+                              size: 16,
+                              color: LockrColors.orangeLight,
+                            ),
+                            SizedBox(width: 10),
+                            Text('Lock Vault Now', style: TextStyle(fontSize: 13)),
+                          ],
+                        ),
+                      ),
+                    ],
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(5, 4, 12, 4),
+                      decoration: BoxDecoration(
+                        color: LockrColors.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: LockrColors.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              gradient: LockrColors.orangeGradient,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              'LK',
+                              style: LockrText.mono(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: LockrColors.warmStoneDark,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Personal Vault',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: LockrColors.pureWhite,
+                                  height: 1.15,
+                                ),
+                              ),
+                              Text(
+                                'Zero-Knowledge',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: LockrColors.textSecondary,
+                                  height: 1.15,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 16,
+                            color: LockrColors.textSecondary,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
