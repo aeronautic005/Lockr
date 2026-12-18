@@ -1417,8 +1417,7 @@ class _MiniTierBox extends StatelessWidget {
   }
 }
 
-/// ROW 1 CENTER: Finovo 2x2 KPI Quad where all 4 cards share the radiant
-/// peach-to-orange gradient background with crisp dark typography.
+/// ROW 1 CENTER: Finovo 2x2 KPI Quad in uniform matte obsidian dark.
 class _FinovoKpiQuad extends StatelessWidget {
   const _FinovoKpiQuad({
     required this.totalAccounts,
@@ -1451,23 +1450,27 @@ class _FinovoKpiQuad extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _OrangeKpiCell(
+                child: _DarkKpiCell(
                   icon: Icons.key_outlined,
                   label: 'Total accounts',
                   value: '$totalAccounts',
                   subtitle: 'Encrypted locally',
                   badge: 'ACTIVE',
+                  badgeColor: LockrColors.orangeLight,
                   onTap: onTapAccounts,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _OrangeKpiCell(
+                child: _DarkKpiCell(
                   icon: Icons.warning_amber_rounded,
                   label: 'Weak logins',
                   value: '$weakCount',
                   subtitle: weakCount == 0 ? 'All strong' : 'Score under 50',
                   badge: weakCount > 0 ? 'FIX' : 'OK',
+                  badgeColor: weakCount > 0
+                      ? LockrColors.statusDanger
+                      : LockrColors.statusSafe,
                   onTap: onTapWeak,
                 ),
               ),
@@ -1480,23 +1483,29 @@ class _FinovoKpiQuad extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _OrangeKpiCell(
+                child: _DarkKpiCell(
                   icon: Icons.verified_user_outlined,
                   label: '2FA coverage',
                   value: '$twoFaPct%',
                   subtitle: '$protected2faCount of $totalAccounts protected',
                   badge: twoFaPct >= 75 ? 'GOOD' : 'LOW',
+                  badgeColor: twoFaPct >= 75
+                      ? LockrColors.statusSafe
+                      : LockrColors.statusWarning,
                   onTap: onTapNo2fa,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _OrangeKpiCell(
+                child: _DarkKpiCell(
                   icon: Icons.content_copy_rounded,
                   label: 'Reused',
                   value: '$reusedCount',
                   subtitle: reusedCount == 0 ? 'All unique' : 'Duplicates found',
                   badge: reusedCount == 0 ? 'SAFE' : 'RISK',
+                  badgeColor: reusedCount == 0
+                      ? LockrColors.statusSafe
+                      : LockrColors.statusDanger,
                   onTap: onTapReused,
                 ),
               ),
@@ -1508,13 +1517,14 @@ class _FinovoKpiQuad extends StatelessWidget {
   }
 }
 
-class _OrangeKpiCell extends StatelessWidget {
-  const _OrangeKpiCell({
+class _DarkKpiCell extends StatelessWidget {
+  const _DarkKpiCell({
     required this.icon,
     required this.label,
     required this.value,
     required this.subtitle,
     required this.badge,
+    required this.badgeColor,
     required this.onTap,
   });
 
@@ -1523,6 +1533,7 @@ class _OrangeKpiCell extends StatelessWidget {
   final String value;
   final String subtitle;
   final String badge;
+  final Color badgeColor;
   final VoidCallback onTap;
 
   @override
@@ -1532,26 +1543,7 @@ class _OrangeKpiCell extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFFFCBA0),
-              Color(0xFFFF833B),
-              Color(0xFFE84F16),
-            ],
-            stops: [0.0, 0.48, 1.0],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: LockrColors.orange.withValues(alpha: 0.18),
-              blurRadius: 14,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
+        decoration: _finovoCard(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1563,14 +1555,11 @@ class _OrangeKpiCell extends StatelessWidget {
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: LockrColors.warmStoneDark.withValues(alpha: 0.14),
+                    color: LockrColors.surfaceElevated,
                     borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: LockrColors.border),
                   ),
-                  child: Icon(
-                    icon,
-                    size: 15,
-                    color: LockrColors.warmStoneDark,
-                  ),
+                  child: Icon(icon, size: 15, color: LockrColors.orangeLight),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -1578,15 +1567,15 @@ class _OrangeKpiCell extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: LockrColors.pureWhite.withValues(alpha: 0.45),
+                    color: badgeColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     badge,
                     style: LockrText.mono(
                       fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      color: LockrColors.warmStoneDark,
+                      fontWeight: FontWeight.w700,
+                      color: badgeColor,
                     ),
                   ),
                 ),
@@ -1597,10 +1586,9 @@ class _OrangeKpiCell extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: LockrColors.warmStoneDark.withValues(alpha: 0.78),
+                    color: LockrColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -1608,8 +1596,8 @@ class _OrangeKpiCell extends StatelessWidget {
                   value,
                   style: LockrText.mono(
                     fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    color: LockrColors.warmStoneDark,
+                    fontWeight: FontWeight.w700,
+                    color: LockrColors.pureWhite,
                     height: 1.0,
                   ),
                 ),
@@ -1617,10 +1605,9 @@ class _OrangeKpiCell extends StatelessWidget {
                 Text(
                   subtitle,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: LockrColors.warmStoneDark.withValues(alpha: 0.74),
+                    color: LockrColors.textMuted,
                   ),
                 ),
               ],
