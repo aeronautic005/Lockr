@@ -858,43 +858,39 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
   Widget build(BuildContext context) {
     final score = widget.score;
     final totalAccounts = widget.totalAccounts;
-    final badgeColor = score >= 75
+    final badgeColor = score >= 80
         ? LockrColors.statusSafe
         : score >= 50
-            ? LockrColors.statusSafe
+            ? LockrColors.orangeLight
             : LockrColors.statusDanger;
-    final badgeText = score >= 75
-        ? '↗ STRONG'
+    final badgeText = score >= 80
+        ? 'STRONG'
         : score >= 50
-            ? '↗ FAIR'
-            : '↘ AT RISK';
+            ? 'FAIR'
+            : 'AT RISK';
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF151210),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: LockrColors.pureWhite.withValues(alpha: 0.08),
-          ),
-        ),
+        decoration: _finovoCard(),
         child: Stack(
           children: [
-            // Smooth top-right warm sunset ambient wash (zero dark center ring!)
+            // Smooth top-right warm sunset ambient wash
             Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(0.92, -0.95),
-                    radius: 1.35,
-                    colors: [
-                      const Color(0xFFFF8844).withValues(alpha: 0.42),
-                      const Color(0xFFC44D18).withValues(alpha: 0.22),
-                      const Color(0xFF4A200E).withValues(alpha: 0.12),
-                      Colors.transparent,
-                    ],
-                    stops: const [0.0, 0.32, 0.62, 1.0],
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0.95, -0.92),
+                      radius: 1.35,
+                      colors: [
+                        const Color(0xFFFF8844).withValues(alpha: 0.32),
+                        const Color(0xFFC44D18).withValues(alpha: 0.15),
+                        const Color(0xFF4A200E).withValues(alpha: 0.06),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 0.34, 0.65, 1.0],
+                    ),
                   ),
                 ),
               ),
@@ -905,13 +901,14 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Top Row: "Security Score 👁" + "VAULT ⌄" pill
+                  // Top Row: "Security Score 👁" + Local Vault status pill
                   Row(
                     children: [
                       const Text(
-                        'Security score',
+                        'Security Score',
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
                           color: LockrColors.textSecondary,
                         ),
                       ),
@@ -920,7 +917,7 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                         onTap: () => setState(() => _hideScore = !_hideScore),
                         borderRadius: BorderRadius.circular(12),
                         child: Padding(
-                          padding: const EdgeInsets.all(2),
+                          padding: const EdgeInsets.all(3),
                           child: Icon(
                             _hideScore
                                 ? Icons.visibility_off_outlined
@@ -931,54 +928,53 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                         ),
                       ),
                       const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(5, 4, 10, 4),
-                        decoration: BoxDecoration(
-                          color: LockrColors.pureWhite.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: LockrColors.pureWhite.withValues(alpha: 0.1),
+                      InkWell(
+                        onTap: widget.onViewAllVault,
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(6, 4, 11, 4),
+                          decoration: BoxDecoration(
+                            color: LockrColors.pureWhite.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color:
+                                  LockrColors.pureWhite.withValues(alpha: 0.1),
+                            ),
                           ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 20,
-                              height: 20,
-                              decoration: const BoxDecoration(
-                                gradient: LockrColors.orangeGradient,
-                                shape: BoxShape.circle,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 18,
+                                height: 18,
+                                decoration: const BoxDecoration(
+                                  gradient: LockrColors.orangeGradient,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.shield_outlined,
+                                  size: 10,
+                                  color: LockrColors.warmStoneDark,
+                                ),
                               ),
-                              child: const Icon(
-                                Icons.shield_outlined,
-                                size: 11,
-                                color: LockrColors.warmStoneDark,
+                              const SizedBox(width: 7),
+                              Text(
+                                'AES-256',
+                                style: LockrText.mono(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: LockrColors.pureWhite,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Text(
-                              'VAULT',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: LockrColors.pureWhite,
-                              ),
-                            ),
-                            const SizedBox(width: 3),
-                            const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 14,
-                              color: LockrColors.textSecondary,
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
 
-                  // Middle Row: Giant Score + Upward Area-Fill Orange Sparkline
+                  // Middle Row: Crisp Integer Score + Upward Area-Fill Orange Sparkline
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -995,20 +991,10 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                                       ? '••'
                                       : (totalAccounts == 0 ? '—' : '$score'),
                                   style: const TextStyle(
-                                    fontSize: 44,
+                                    fontSize: 46,
                                     fontWeight: FontWeight.w700,
                                     color: LockrColors.pureWhite,
-                                    letterSpacing: -1.2,
-                                    height: 1.0,
-                                  ),
-                                ),
-                                Text(
-                                  _hideScore ? '' : '.0',
-                                  style: TextStyle(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.w600,
-                                    color: LockrColors.pureWhite
-                                        .withValues(alpha: 0.45),
+                                    letterSpacing: -1.5,
                                     height: 1.0,
                                   ),
                                 ),
@@ -1016,7 +1002,7 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                                 Text(
                                   '/ 100',
                                   style: LockrText.mono(
-                                    fontSize: 13,
+                                    fontSize: 15,
                                     color: LockrColors.textSecondary,
                                   ),
                                 ),
@@ -1028,25 +1014,39 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
-                                    vertical: 3,
+                                    vertical: 3.5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: badgeColor.withValues(alpha: 0.16),
+                                    color: badgeColor.withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
-                                  child: Text(
-                                    badgeText,
-                                    style: LockrText.mono(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: badgeColor,
-                                    ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 5,
+                                        height: 5,
+                                        decoration: BoxDecoration(
+                                          color: badgeColor,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        badgeText,
+                                        style: LockrText.mono(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: badgeColor,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 9),
                                 Flexible(
                                   child: Text(
-                                    '$totalAccounts encrypted accounts protected',
+                                    '$totalAccounts encrypted ${totalAccounts == 1 ? 'account' : 'accounts'} protected',
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 12,
@@ -1061,8 +1061,8 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                       ),
                       const SizedBox(width: 12),
                       SizedBox(
-                        width: 148,
-                        height: 68,
+                        width: 146,
+                        height: 64,
                         child: CustomPaint(
                           painter: _OrangeMiniSparklinePainter(score: score),
                         ),
@@ -1071,35 +1071,26 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                   ),
                   const SizedBox(height: 18),
 
-                  // 4-Button Action Row (Transfer / Request / Top up / ••• rhythm)
+                  // 4-Button Action Row (uniform 38px height, crisp 10px radius)
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       InkWell(
                         onTap: widget.onAddAccount,
-                        borderRadius: BorderRadius.circular(11),
+                        borderRadius: BorderRadius.circular(10),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(horizontal: 15),
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Color(0xFFFFA566),
-                                Color(0xFFFF6826),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(11),
+                            gradient: LockrColors.orangeButtonGradient,
+                            borderRadius: BorderRadius.circular(10),
                             boxShadow: [
                               BoxShadow(
                                 color:
-                                    LockrColors.orange.withValues(alpha: 0.35),
+                                    LockrColors.orange.withValues(alpha: 0.28),
                                 blurRadius: 12,
-                                offset: const Offset(0, 4),
+                                offset: const Offset(0, 3),
                               ),
                             ],
                           ),
@@ -1218,8 +1209,8 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color:
-                                LockrColors.pureWhite.withValues(alpha: 0.06),
-                            borderRadius: BorderRadius.circular(11),
+                                LockrColors.pureWhite.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color:
                                   LockrColors.pureWhite.withValues(alpha: 0.09),
@@ -1236,7 +1227,7 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                   ),
                   const SizedBox(height: 18),
 
-                  // Sub-header: "Vault Tiers [3]" ... "View all ›"
+                  // Sub-header: "Vault Tiers" ... "View all ›"
                   Row(
                     children: [
                       const Text(
@@ -1244,25 +1235,7 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: LockrColors.pureWhite,
-                        ),
-                      ),
-                      const SizedBox(width: 7),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 1.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: LockrColors.pureWhite.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '3',
-                          style: LockrText.mono(
-                            fontSize: 10,
-                            color: LockrColors.textSecondary,
-                          ),
+                          color: LockrColors.textPrimary,
                         ),
                       ),
                       const Spacer(),
@@ -1277,7 +1250,7 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                           child: Text(
                             'View all ›',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w500,
                               color: LockrColors.orangeLight,
                             ),
@@ -1296,6 +1269,7 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                           label: 'Strong',
                           statusText: 'Safe',
                           count: widget.strongCount,
+                          total: totalAccounts,
                           dotColor: LockrColors.statusSafe,
                         ),
                       ),
@@ -1305,6 +1279,7 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                           label: 'Fair',
                           statusText: 'Review',
                           count: widget.fairCount,
+                          total: totalAccounts,
                           dotColor: LockrColors.orangeLight,
                         ),
                       ),
@@ -1314,6 +1289,7 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                           label: 'Weak',
                           statusText: widget.weakCount > 0 ? 'Fix' : 'Clear',
                           count: widget.weakCount,
+                          total: totalAccounts,
                           dotColor: widget.weakCount > 0
                               ? LockrColors.statusDanger
                               : LockrColors.textMuted,
@@ -1346,12 +1322,13 @@ class _DarkMiniActionBtn extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 13),
         decoration: BoxDecoration(
-          color: LockrColors.pureWhite.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(11),
+          color: LockrColors.pureWhite.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: LockrColors.pureWhite.withValues(alpha: 0.09),
           ),
@@ -1381,21 +1358,24 @@ class _MiniTierBox extends StatelessWidget {
     required this.label,
     required this.statusText,
     required this.count,
+    required this.total,
     required this.dotColor,
   });
 
   final String label;
   final String statusText;
   final int count;
+  final int total;
   final Color dotColor;
 
   @override
   Widget build(BuildContext context) {
+    final ratio = total == 0 ? 0.0 : (count / total).clamp(0.0, 1.0);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
       decoration: BoxDecoration(
-        color: LockrColors.pureWhite.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(12),
+        color: LockrColors.surfaceSubtle.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: LockrColors.pureWhite.withValues(alpha: 0.07),
         ),
@@ -1429,18 +1409,44 @@ class _MiniTierBox extends StatelessWidget {
                 statusText,
                 style: TextStyle(
                   fontSize: 10,
+                  fontWeight: FontWeight.w500,
                   color: dotColor,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            '$count ${count == 1 ? 'account' : 'accounts'}',
-            style: LockrText.mono(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: LockrColors.pureWhite,
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '$count',
+                style: LockrText.mono(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: LockrColors.pureWhite,
+                  height: 1.0,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                count == 1 ? 'account' : 'accounts',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: LockrColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 2.5,
+              backgroundColor: LockrColors.pureWhite.withValues(alpha: 0.07),
+              color: dotColor,
             ),
           ),
         ],
