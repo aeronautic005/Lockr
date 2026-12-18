@@ -2028,132 +2028,128 @@ class _FinovoCategoryDonutCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
 
-          // Vertically Centered Donut + Interactive Legend
-          Expanded(
-            child: Center(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 134,
-                    height: 134,
-                    child: CustomPaint(
-                      painter: _OrangeDonutPainter(
-                        counts: topCats.map((e) => e.value).toList(),
-                        colors: _palette,
-                      ),
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '$totalAccounts',
-                              style: LockrText.mono(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w700,
-                                color: LockrColors.pureWhite,
-                                height: 1.0,
-                              ),
+          // Balanced Donut + Interactive Legend (safe inside both IntrinsicHeight & ScrollView)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 134,
+                  height: 134,
+                  child: CustomPaint(
+                    painter: _OrangeDonutPainter(
+                      counts: topCats.map((e) => e.value).toList(),
+                      colors: _palette,
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$totalAccounts',
+                            style: LockrText.mono(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                              color: LockrColors.pureWhite,
+                              height: 1.0,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'ACCOUNTS',
-                              style: LockrText.mono(
-                                fontSize: 9,
-                                color: LockrColors.textSecondary,
-                                letterSpacing: 1.0,
-                              ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'ACCOUNTS',
+                            style: LockrText.mono(
+                              fontSize: 9,
+                              color: LockrColors.textSecondary,
+                              letterSpacing: 1.0,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 22),
-                  Expanded(
-                    child: topCats.isEmpty
-                        ? const Text(
-                            'No categorized accounts yet.',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: LockrColors.textMuted,
-                            ),
-                          )
-                        : Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: topCats.asMap().entries.map((entry) {
-                              final idx = entry.key;
-                              final item = entry.value;
-                              final pct = totalAccounts == 0
-                                  ? 0
-                                  : ((item.value / totalAccounts) * 100)
-                                      .round();
-                              final catId = categoryIdsByName[item.key];
-                              return InkWell(
-                                onTap: catId == null
-                                    ? null
-                                    : () => onSelectCategory(catId),
-                                borderRadius: BorderRadius.circular(7),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 6,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: BoxDecoration(
-                                          color:
-                                              _palette[idx % _palette.length],
-                                          borderRadius:
-                                              BorderRadius.circular(3),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          item.key,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w500,
-                                            color: LockrColors.textPrimary,
-                                          ),
-                                        ),
-                                      ),
-                                      Text(
-                                        '${item.value}',
-                                        style: LockrText.mono(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: LockrColors.pureWhite,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      SizedBox(
-                                        width: 34,
-                                        child: Text(
-                                          '$pct%',
-                                          textAlign: TextAlign.right,
-                                          style: LockrText.mono(
-                                            fontSize: 11.5,
-                                            color: LockrColors.textMuted,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }).toList(),
+                ),
+                const SizedBox(width: 22),
+                Expanded(
+                  child: topCats.isEmpty
+                      ? const Text(
+                          'No categorized accounts yet.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: LockrColors.textMuted,
                           ),
-                  ),
-                ],
-              ),
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: topCats.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final item = entry.value;
+                            final pct = totalAccounts == 0
+                                ? 0
+                                : ((item.value / totalAccounts) * 100).round();
+                            final catId = categoryIdsByName[item.key];
+                            return InkWell(
+                              onTap: catId == null
+                                  ? null
+                                  : () => onSelectCategory(catId),
+                              borderRadius: BorderRadius.circular(7),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 6,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: _palette[idx % _palette.length],
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        item.key,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          color: LockrColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${item.value}',
+                                      style: LockrText.mono(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: LockrColors.pureWhite,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    SizedBox(
+                                      width: 34,
+                                      child: Text(
+                                        '$pct%',
+                                        textAlign: TextAlign.right,
+                                        style: LockrText.mono(
+                                          fontSize: 11.5,
+                                          color: LockrColors.textMuted,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                ),
+              ],
             ),
           ),
         ],
