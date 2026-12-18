@@ -3323,7 +3323,7 @@ class _FinovoActivityTableCard extends StatelessWidget {
   }
 }
 
-/// ROW 3 RIGHT TOP: Finovo "My cards" -> Radiant Sunset-Orange Vault & Tip Card.
+/// ROW 3 RIGHT TOP: Refined Obsidian + Warm Sunset Wash Daily Security Brief Card.
 class _FinovoRadiantVaultCard extends StatelessWidget {
   const _FinovoRadiantVaultCard({
     required this.tip,
@@ -3337,81 +3337,206 @@ class _FinovoRadiantVaultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasAged = agedCount > 0;
+    final statusColor =
+        hasAged ? LockrColors.orangeLight : LockrColors.statusSafe;
+
     return InkWell(
       onTap: onOpenHub,
       borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: LockrColors.orangeGradient,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Text(
-                  'LOCKR · DAILY SECURITY BRIEF',
-                  style: LockrText.mono(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: LockrColors.warmStoneDark.withValues(alpha: 0.78),
-                    letterSpacing: 0.9,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          decoration: _finovoCard(),
+          child: Stack(
+            children: [
+              // Subtle top-right warm sunset ambient wash (matches Hero Card language)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0.95, -0.85),
+                        radius: 1.35,
+                        colors: [
+                          LockrColors.orange.withValues(alpha: 0.22),
+                          LockrColors.orangeDeep.withValues(alpha: 0.08),
+                          Colors.transparent,
+                        ],
+                        stops: const [0.0, 0.45, 1.0],
+                      ),
+                    ),
                   ),
                 ),
-                const Spacer(),
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: const BoxDecoration(
-                    color: LockrColors.warmStoneDark,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.north_east_rounded,
-                    size: 14,
-                    color: LockrColors.orangeLight,
-                  ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Header row: Category Pill + Read Capsule
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: LockrColors.orange.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: LockrColors.orange.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.menu_book_rounded,
+                                size: 12,
+                                color: LockrColors.orangeLight,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'DAILY BRIEF',
+                                style: LockrText.mono(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: LockrColors.orangeLight,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: LockrColors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: LockrColors.border),
+                          ),
+                          child: const Text(
+                            'Read ›',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: LockrColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Grouped Headline + Summary (tight editorial rhythm)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tip?.title ??
+                              'Stay ahead of phishing & reuse attacks',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            color: LockrColors.pureWhite,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          tip?.summary ??
+                              'Open the Security Hub for curated guides and checklist steps.',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: LockrColors.textSecondary,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Recessed Crypto & Freshness Footer Strip
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: LockrColors.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(color: LockrColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.verified_user_outlined,
+                            size: 13,
+                            color: LockrColors.textSecondary,
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              'Argon2id · AES-256-GCM',
+                              overflow: TextOverflow.ellipsis,
+                              style: LockrText.mono(
+                                fontSize: 10.5,
+                                color: LockrColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 5,
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    color: statusColor,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  hasAged ? '$agedCount aged' : 'All fresh',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: statusColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              tip?.title ?? 'Stay ahead of phishing & reuse attacks',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w800,
-                color: LockrColors.warmStoneDark,
-                height: 1.25,
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              tip?.summary ??
-                  'Open the Security Hub for curated guides and checklist steps.',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: LockrColors.warmStoneDark.withValues(alpha: 0.85),
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'ARGON2ID · AES-256-GCM · ${agedCount > 0 ? '$agedCount AGED' : 'ALL FRESH'}',
-              style: LockrText.mono(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
-                color: LockrColors.warmStoneDark.withValues(alpha: 0.7),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
