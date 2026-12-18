@@ -2039,11 +2039,20 @@ class _FinovoCategoryDonutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topCats = sortedCategories.take(5).toList();
+    final hasTop = topCats.isNotEmpty;
+    final topCat = hasTop ? topCats.first : null;
+    final isBalanced = topCats.length > 1 &&
+        topCats.every((e) => e.value == topCats.first.value);
+    final topPct = (topCat == null || totalAccounts == 0)
+        ? 0
+        : ((topCat.value / totalAccounts) * 100).round();
+
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: _finovoCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           // Balanced Header
           Row(
@@ -2096,13 +2105,13 @@ class _FinovoCategoryDonutCard extends StatelessWidget {
 
           // Balanced Donut + Interactive Legend (safe inside both IntrinsicHeight & ScrollView)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 SizedBox(
-                  width: 134,
-                  height: 134,
+                  width: 142,
+                  height: 142,
                   child: CustomPaint(
                     painter: _OrangeDonutPainter(
                       counts: topCats.map((e) => e.value).toList(),
@@ -2115,7 +2124,7 @@ class _FinovoCategoryDonutCard extends StatelessWidget {
                           Text(
                             '$totalAccounts',
                             style: LockrText.mono(
-                              fontSize: 26,
+                              fontSize: 27,
                               fontWeight: FontWeight.w700,
                               color: LockrColors.pureWhite,
                               height: 1.0,
@@ -2214,6 +2223,61 @@ class _FinovoCategoryDonutCard extends StatelessWidget {
                         ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Recessed Footer Summary Strip (anchors card height flush with Row 2 siblings)
+          InkWell(
+            onTap: topCat == null
+                ? null
+                : () => onSelectCategory(categoryIdsByName[topCat.key]),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: LockrColors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: LockrColors.border),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: LockrColors.orange,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      !hasTop
+                          ? 'Add accounts to see category mix'
+                          : isBalanced
+                              ? 'Evenly split across ${topCats.length} categories'
+                              : 'Top category: ${topCat!.key} ($topPct%)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: LockrColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Filter ›',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: LockrColors.orangeLight,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
