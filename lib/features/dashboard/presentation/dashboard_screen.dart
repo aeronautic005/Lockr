@@ -114,12 +114,15 @@ class _FinovoDashboardBody extends ConsumerStatefulWidget {
 class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
   String? _selectedQuickCredId;
   bool _justCopiedQuick = false;
+  bool _justCopiedQuickUser = false;
   Timer? _copiedTimer;
+  Timer? _copiedUserTimer;
   int _activityFilter = 0; // 0=All, 1=Unlocks, 2=Changes, 3=Failed
 
   @override
   void dispose() {
     _copiedTimer?.cancel();
+    _copiedUserTimer?.cancel();
     super.dispose();
   }
 
@@ -148,6 +151,21 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
       setState(() => _justCopiedQuick = true);
       _copiedTimer = Timer(const Duration(milliseconds: 1600), () {
         if (mounted) setState(() => _justCopiedQuick = false);
+      });
+    }
+  }
+
+  Future<void> _copyQuickUsername(Credential cred) async {
+    await ref.read(clipboardManagerProvider.notifier).copySensitive(
+          cred.username,
+          label: '${cred.title} username',
+          clearAfterSeconds: widget.clipboardSeconds,
+        );
+    _copiedUserTimer?.cancel();
+    if (mounted) {
+      setState(() => _justCopiedQuickUser = true);
+      _copiedUserTimer = Timer(const Duration(milliseconds: 1600), () {
+        if (mounted) setState(() => _justCopiedQuickUser = false);
       });
     }
   }
@@ -668,14 +686,19 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                 accounts: quickAccounts,
                 selected: selectedQuick,
                 justCopied: _justCopiedQuick,
+                justCopiedUsername: _justCopiedQuickUser,
                 onSelect: (c) => setState(() {
                   _selectedQuickCredId = c.id;
                   _justCopiedQuick = false;
+                  _justCopiedQuickUser = false;
                 }),
                 onCopy: selectedQuick == null
                     ? null
                     : () => _copyQuickCredential(selectedQuick!),
-                onAddAccount: () => context.go('/vault'),
+                onCopyUsername: selectedQuick == null
+                    ? null
+                    : () => _copyQuickUsername(selectedQuick!),
+                onAddAccount: _openAddCredentialDialog,
                 onOpenAll: () => context.go('/vault'),
               );
 
@@ -2422,14 +2445,17 @@ class _FinovoChecklistProgressCard extends StatelessWidget {
   }
 }
 
-/// ROW 2 RIGHT: Finovo "Quick transfer" -> "Quick Copy Vault" with circular avatars & orange CTA.
+/// ROW 2 RIGHT: Finovo "Quick transfer" -> "Quick Copy" with aligned avatar
+/// selector, recessed credential preview card, and radiant orange copy CTA.
 class _FinovoQuickCopyCard extends StatelessWidget {
   const _FinovoQuickCopyCard({
     required this.accounts,
     required this.selected,
     required this.justCopied,
+    required this.justCopiedUsername,
     required this.onSelect,
     required this.onCopy,
+    required this.onCopyUsername,
     required this.onAddAccount,
     required this.onOpenAll,
   });
@@ -2437,205 +2463,379 @@ class _FinovoQuickCopyCard extends StatelessWidget {
   final List<Credential> accounts;
   final Credential? selected;
   final bool justCopied;
+  final bool justCopiedUsername;
   final ValueChanged<Credential> onSelect;
   final VoidCallback? onCopy;
+  final VoidCallback? onCopyUsername;
   final VoidCallback onAddAccount;
   final VoidCallback onOpenAll;
 
+  Color _strengthColor(int score) {
+    if (score >= 75) return LockrColors.statusSafe;
+    if (score >= 50) return LockrColors.orangeLight;
+    return LockrColors.statusDanger;
+  }
+
+  String _strengthLabel(int score) {
+    if (score >= 75) return 'STRONG';
+    if (score >= 50) return 'FAIR';
+    return 'WEAK';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final visibleAccounts = accounts.take(4).toList();
+    final sel = selected;
+    final selColor = sel == null ? LockrColors.textMuted : _strengthColor(sel.strengthScore);
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: _finovoCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // Balanced Header matching Accounts by Category & Security Goals
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Quick Copy',
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                  color: LockrColors.pureWhite,
-                ),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: onOpenAll,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text(
-                  'All accounts ›',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: LockrColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Circular Account Avatar Row (evenly spaced, never stretched awkwardly)
-          Wrap(
-            spacing: 14,
-            runSpacing: 10,
-            children: [
-              InkWell(
-                onTap: onAddAccount,
-                borderRadius: BorderRadius.circular(24),
+              const Expanded(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: LockrColors.surfaceSubtle,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: LockrColors.borderStrong),
-                      ),
-                      child: const Icon(
-                        Icons.add,
-                        size: 18,
-                        color: LockrColors.textSecondary,
+                    Text(
+                      'Quick Copy',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: LockrColors.pureWhite,
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    const Text(
-                      'Add',
+                    SizedBox(height: 2),
+                    Text(
+                      '1-click encrypted clipboard copy',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: LockrColors.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-              ...accounts.take(4).map((cred) {
-                final active = selected?.id == cred.id;
-                final initials = cred.title.length >= 2
-                    ? cred.title.substring(0, 2).toUpperCase()
-                    : cred.title.toUpperCase();
-                return InkWell(
-                  onTap: () => onSelect(cred),
-                  borderRadius: BorderRadius.circular(24),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          gradient: active ? LockrColors.orangeGradient : null,
-                          color: active ? null : LockrColors.surfaceElevated,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: active
-                                ? LockrColors.orangePeach
-                                : LockrColors.border,
-                            width: active ? 2 : 1,
+              InkWell(
+                onTap: onOpenAll,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: LockrColors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: LockrColors.border),
+                  ),
+                  child: const Text(
+                    'All Vault ›',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: LockrColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // Evenly Aligned Avatar Selector Row (+ Add + up to 4 accounts)
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: onAddAccount,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: LockrColors.surfaceSubtle,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: LockrColors.borderStrong),
+                          ),
+                          child: const Icon(
+                            Icons.add_rounded,
+                            size: 19,
+                            color: LockrColors.textSecondary,
                           ),
                         ),
-                        child: Text(
-                          initials,
-                          style: LockrText.mono(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: active
-                                ? LockrColors.warmStoneDark
-                                : LockrColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      SizedBox(
-                        width: 48,
-                        child: Text(
-                          cred.title,
-                          textAlign: TextAlign.center,
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Add',
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight:
-                                active ? FontWeight.w600 : FontWeight.w400,
-                            color: active
-                                ? LockrColors.pureWhite
-                                : LockrColors.textSecondary,
+                            color: LockrColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              ...visibleAccounts.map((cred) {
+                final active = sel?.id == cred.id;
+                final initials = cred.title.length >= 2
+                    ? cred.title.substring(0, 2).toUpperCase()
+                    : cred.title.toUpperCase();
+                return Expanded(
+                  child: InkWell(
+                    onTap: () => onSelect(cred),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              gradient:
+                                  active ? LockrColors.orangeGradient : null,
+                              color:
+                                  active ? null : LockrColors.surfaceElevated,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: active
+                                    ? LockrColors.orangePeach
+                                    : LockrColors.border,
+                                width: active ? 1.5 : 1,
+                              ),
+                              boxShadow: active
+                                  ? [
+                                      BoxShadow(
+                                        color: LockrColors.orange
+                                            .withValues(alpha: 0.28),
+                                        blurRadius: 12,
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Text(
+                              initials,
+                              style: LockrText.mono(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: active
+                                    ? LockrColors.warmStoneDark
+                                    : LockrColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: Text(
+                              cred.title,
+                              maxLines: 1,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight:
+                                    active ? FontWeight.w600 : FontWeight.w400,
+                                color: active
+                                    ? LockrColors.pureWhite
+                                    : LockrColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              // Keep balanced left-to-right alignment when fewer than 4 accounts exist
+              for (var i = visibleAccounts.length; i < 4; i++)
+                const Expanded(child: SizedBox.shrink()),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Recessed Selected Account Preview Card
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+            decoration: BoxDecoration(
+              color: LockrColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: LockrColors.border),
+            ),
+            child: sel == null
+                ? Row(
+                    children: [
+                      const Icon(
+                        Icons.key_outlined,
+                        size: 15,
+                        color: LockrColors.textMuted,
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          'Add an account to enable 1-click copy',
+                          overflow: TextOverflow.ellipsis,
+                          style: LockrText.mono(
+                            fontSize: 11.5,
+                            color: LockrColors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    sel.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: LockrColors.pureWhite,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: selColor.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '${_strengthLabel(sel.strengthScore)} · ${sel.strengthScore}',
+                                    style: LockrText.mono(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w700,
+                                      color: selColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              sel.username,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: LockrText.mono(
+                                fontSize: 11.5,
+                                color: LockrColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: justCopiedUsername
+                            ? 'Username copied'
+                            : 'Copy username',
+                        child: InkWell(
+                          onTap: onCopyUsername,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: justCopiedUsername
+                                  ? LockrColors.statusSafe
+                                      .withValues(alpha: 0.16)
+                                  : LockrColors.surfaceElevated,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: justCopiedUsername
+                                    ? LockrColors.statusSafe
+                                        .withValues(alpha: 0.35)
+                                    : LockrColors.border,
+                              ),
+                            ),
+                            child: Icon(
+                              justCopiedUsername
+                                  ? Icons.check_rounded
+                                  : Icons.person_outline_rounded,
+                              size: 15,
+                              color: justCopiedUsername
+                                  ? LockrColors.statusSafe
+                                  : LockrColors.textSecondary,
+                            ),
                           ),
                         ),
                       ),
                     ],
                   ),
-                );
-              }),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Selected Credential Preview Strip
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: LockrColors.surfaceSubtle,
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: LockrColors.border),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    selected?.username ?? 'Add an account to copy quickly',
-                    overflow: TextOverflow.ellipsis,
-                    style: LockrText.mono(
-                      fontSize: 12,
-                      color: selected != null
-                          ? LockrColors.pureWhite
-                          : LockrColors.textMuted,
-                    ),
-                  ),
-                ),
-                if (selected != null) ...[
-                  const SizedBox(width: 8),
-                  Text(
-                    'SCORE ${selected!.strengthScore}',
-                    style: LockrText.mono(
-                      fontSize: 10,
-                      color: LockrColors.orangeLight,
-                    ),
-                  ),
-                ],
-              ],
-            ),
           ),
           const SizedBox(height: 12),
 
-          // Full-Width Radiant Orange Gradient CTA (Finovo "Send $250.00 to Leo ->")
+          // Full-Width Radiant Orange Gradient CTA
           InkWell(
             onTap: onCopy ?? onAddAccount,
             borderRadius: BorderRadius.circular(10),
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 gradient: LockrColors.orangeButtonGradient,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text(
-                selected == null
-                    ? 'Add First Account ↗'
-                    : justCopied
-                        ? 'Copied ${selected!.title} Password ✓'
-                        : 'Copy ${selected!.title} Password ↗',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: LockrColors.warmStoneDark,
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    sel == null
+                        ? Icons.add_rounded
+                        : justCopied
+                            ? Icons.check_rounded
+                            : Icons.copy_rounded,
+                    size: 16,
+                    color: LockrColors.warmStoneDark,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      sel == null
+                          ? 'Add First Account'
+                          : justCopied
+                              ? 'Copied ${sel.title} Password'
+                              : 'Copy ${sel.title} Password',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: LockrColors.warmStoneDark,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
