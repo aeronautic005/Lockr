@@ -981,7 +981,7 @@ class _StrengthHistogramCard extends StatelessWidget {
 
           // Vertical Columns (Image 2 & 4 proportioned bars, centered max width!)
           SizedBox(
-            height: 126,
+            height: 148,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
