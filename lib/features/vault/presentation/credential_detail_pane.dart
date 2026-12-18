@@ -155,6 +155,12 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
     }
   }
 
+  BoxDecoration _cardDecoration() => BoxDecoration(
+        color: LockrColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: LockrColors.border),
+      );
+
   @override
   Widget build(BuildContext context) {
     final cred = widget.credential;
@@ -163,7 +169,7 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
     final strengthColor = score >= 75
         ? LockrColors.statusSafe
         : score >= 50
-            ? LockrColors.statusWarning
+            ? LockrColors.orangeLight
             : LockrColors.statusDanger;
     final strengthLabel = score >= 75
         ? 'STRONG'
@@ -172,168 +178,399 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
             : 'WEAK';
     final daysOld = DateTime.now().difference(cred.passwordUpdatedAt).inDays;
     final isAged = daysOld >= 180;
+    final initials = cred.title.length >= 2
+        ? cred.title.substring(0, 2).toUpperCase()
+        : (cred.title.isNotEmpty ? cred.title.toUpperCase() : '?');
+    final passwordCopied = _recentlyCopiedKey == 'password';
+
+    const totalTicks = 24;
+    final activeTicks =
+        ((score / 100.0) * totalTicks).round().clamp(0, totalTicks);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.fromLTRB(
+        widget.showBackButton ? 16 : 0,
+        widget.showBackButton ? 16 : 0,
+        widget.showBackButton ? 16 : 0,
+        24,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top Action Header
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (widget.showBackButton) ...[
-                IconButton(
-                  onPressed: widget.onBack,
-                  icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                ),
-                const SizedBox(width: 6),
-              ],
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: LockrColors.surfaceElevated,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: LockrColors.borderStrong),
-                ),
-                child: Text(
-                  cred.title.isNotEmpty
-                      ? cred.title.substring(0, 1).toUpperCase()
-                      : '?',
-                  style: LockrText.mono(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            cred.title,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              color: LockrColors.textPrimary,
-                            ),
+          // 1. Hero Identity Card with subtle warm sunset ambient wash
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              decoration: _cardDecoration(),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: const Alignment(0.95, -0.9),
+                            radius: 1.35,
+                            colors: [
+                              LockrColors.orange.withValues(alpha: 0.22),
+                              LockrColors.orangeDeep.withValues(alpha: 0.08),
+                              Colors.transparent,
+                            ],
+                            stops: const [0.0, 0.42, 1.0],
                           ),
                         ),
-                        if (cred.isArchived) ...[
-                          const SizedBox(width: 8),
-                          _BadgePill(
-                            label: 'ARCHIVED',
-                            color: LockrColors.textSecondary,
-                          ),
-                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (widget.showBackButton) ...[
+                              _SquareActionButton(
+                                tooltip: 'Back to Vault',
+                                icon: Icons.arrow_back_rounded,
+                                onTap: widget.onBack,
+                              ),
+                              const SizedBox(width: 12),
+                            ],
+                            // Radiant Orange Monogram Badge
+                            Container(
+                              width: 48,
+                              height: 48,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                gradient: LockrColors.orangeGradient,
+                                borderRadius: BorderRadius.circular(13),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: LockrColors.orange
+                                        .withValues(alpha: 0.28),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Text(
+                                initials,
+                                style: LockrText.mono(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: LockrColors.warmStoneDark,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          cred.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w700,
+                                            color: LockrColors.pureWhite,
+                                            letterSpacing: -0.3,
+                                          ),
+                                        ),
+                                      ),
+                                      if (cred.isArchived) ...[
+                                        const SizedBox(width: 8),
+                                        const _DotPill(
+                                          label: 'ARCHIVED',
+                                          color: LockrColors.textSecondary,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      if (widget.categoryName != null)
+                                        _DotPill(
+                                          label: widget.categoryName!,
+                                          color: LockrColors.orangeLight,
+                                          showDot: false,
+                                        ),
+                                      ...widget.tags.map(
+                                        (t) => _DotPill(
+                                          label: '#${t.name}',
+                                          color: LockrColors.textSecondary,
+                                          showDot: false,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            // Crisp Action Buttons
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                _SquareActionButton(
+                                  tooltip: cred.isFavorite
+                                      ? 'Unpin Favorite'
+                                      : 'Pin to Favorites',
+                                  icon: cred.isFavorite
+                                      ? Icons.star_rounded
+                                      : Icons.star_outline_rounded,
+                                  iconColor: cred.isFavorite
+                                      ? LockrColors.orangeLight
+                                      : LockrColors.textSecondary,
+                                  active: cred.isFavorite,
+                                  onTap: repo == null
+                                      ? null
+                                      : () => repo.toggleFavorite(cred),
+                                ),
+                                _SquareActionButton(
+                                  tooltip: 'Edit account',
+                                  icon: Icons.edit_outlined,
+                                  onTap: widget.onEdit,
+                                ),
+                                _SquareActionButton(
+                                  tooltip: cred.isArchived
+                                      ? 'Restore from Archive'
+                                      : 'Archive account',
+                                  icon: cred.isArchived
+                                      ? Icons.unarchive_outlined
+                                      : Icons.archive_outlined,
+                                  onTap: repo == null
+                                      ? null
+                                      : () => repo.toggleArchive(cred),
+                                ),
+                                _SquareActionButton(
+                                  tooltip: 'Delete account',
+                                  icon: Icons.delete_outline_rounded,
+                                  iconColor: LockrColors.statusDanger,
+                                  onTap: widget.onDelete,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        // Hero Quick Action Strip
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            InkWell(
+                              onTap: _copyPassword,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                height: 38,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 15,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: LockrColors.orangeButtonGradient,
+                                  borderRadius: BorderRadius.circular(10),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: LockrColors.orange
+                                          .withValues(alpha: 0.25),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      passwordCopied
+                                          ? Icons.check_rounded
+                                          : Icons.copy_rounded,
+                                      size: 15,
+                                      color: LockrColors.warmStoneDark,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Text(
+                                      passwordCopied
+                                          ? 'Password Copied'
+                                          : 'Copy Password',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: LockrColors.warmStoneDark,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            InkWell(
+                              onTap: () => _copySecret(
+                                cred.username,
+                                label: 'Username',
+                                feedbackKey: 'username',
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                height: 38,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 13,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: LockrColors.pureWhite
+                                      .withValues(alpha: 0.05),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: LockrColors.pureWhite
+                                        .withValues(alpha: 0.09),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _recentlyCopiedKey == 'username'
+                                          ? Icons.check_rounded
+                                          : Icons.person_outline_rounded,
+                                      size: 15,
+                                      color: _recentlyCopiedKey == 'username'
+                                          ? LockrColors.statusSafe
+                                          : LockrColors.textPrimary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _recentlyCopiedKey == 'username'
+                                          ? 'Username Copied'
+                                          : 'Copy Username',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: LockrColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            InkWell(
+                              onTap: _toggleRevealPassword,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                height: 38,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 13,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: LockrColors.pureWhite
+                                      .withValues(alpha: 0.05),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: LockrColors.pureWhite
+                                        .withValues(alpha: 0.09),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _passwordRevealed
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      size: 15,
+                                      color: LockrColors.textPrimary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _passwordRevealed ? 'Hide' : 'Reveal',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: LockrColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // 2. Credentials & Security Fields Card
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: _cardDecoration(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Row(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (widget.categoryName != null)
-                          _BadgePill(
-                            label: widget.categoryName!.toUpperCase(),
-                            color: LockrColors.textSecondary,
+                        Text(
+                          'Credentials',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: LockrColors.pureWhite,
                           ),
-                        ...widget.tags.map(
-                          (t) => _BadgePill(
-                            label: '#${t.name}',
-                            color: LockrColors.slateBlue,
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Encrypted at rest with AES-256-GCM',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: LockrColors.textSecondary,
                           ),
                         ),
                       ],
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                tooltip: cred.isFavorite ? 'Unpin Favorite' : 'Pin to Favorites',
-                onPressed: repo == null ? null : () => repo.toggleFavorite(cred),
-                icon: Icon(
-                  cred.isFavorite
-                      ? Icons.star_rounded
-                      : Icons.star_outline_rounded,
-                  size: 20,
-                  color: cred.isFavorite
-                      ? LockrColors.warmStone
-                      : LockrColors.textSecondary,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Edit',
-                onPressed: widget.onEdit,
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  size: 19,
-                  color: LockrColors.textSecondary,
-                ),
-              ),
-              IconButton(
-                tooltip: cred.isArchived ? 'Restore from Archive' : 'Archive',
-                onPressed: repo == null ? null : () => repo.toggleArchive(cred),
-                icon: Icon(
-                  cred.isArchived
-                      ? Icons.unarchive_outlined
-                      : Icons.archive_outlined,
-                  size: 19,
-                  color: LockrColors.textSecondary,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Delete',
-                onPressed: widget.onDelete,
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                  size: 19,
-                  color: LockrColors.statusDanger,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-          // Primary Credentials Card
-          Container(
-            decoration: BoxDecoration(
-              color: LockrColors.surface,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: LockrColors.border),
-            ),
-            child: Column(
-              children: [
-                _FieldRow(
+                _RecessedFieldTile(
+                  icon: Icons.person_outline_rounded,
                   label: 'USERNAME / EMAIL',
                   value: cred.username,
                   isMono: true,
-                  trailing: IconButton(
+                  trailing: _SquareActionButton(
                     tooltip: 'Copy username',
-                    onPressed: () => _copySecret(
+                    icon: _recentlyCopiedKey == 'username'
+                        ? Icons.check_rounded
+                        : Icons.copy_rounded,
+                    iconColor: _recentlyCopiedKey == 'username'
+                        ? LockrColors.statusSafe
+                        : LockrColors.textSecondary,
+                    onTap: () => _copySecret(
                       cred.username,
                       label: 'Username',
                       feedbackKey: 'username',
                     ),
-                    icon: Icon(
-                      _recentlyCopiedKey == 'username'
-                          ? Icons.check_rounded
-                          : Icons.copy_rounded,
-                      size: 17,
-                      color: _recentlyCopiedKey == 'username'
-                          ? LockrColors.statusSafe
-                          : LockrColors.textSecondary,
-                    ),
                   ),
                 ),
-                const Divider(height: 1),
-                _FieldRow(
+                const SizedBox(height: 10),
+
+                _RecessedFieldTile(
+                  icon: Icons.key_outlined,
                   label: 'PASSWORD',
                   value: _passwordRevealed
                       ? (_decryptedPassword ?? '')
@@ -343,77 +580,104 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (_loadingSecrets)
-                        const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: LockrColors.pureWhite,
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8),
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: LockrColors.orangeLight,
+                            ),
                           ),
                         )
                       else
-                        IconButton(
+                        _SquareActionButton(
                           tooltip: _passwordRevealed
                               ? 'Hide password'
                               : 'Reveal password',
-                          onPressed: _toggleRevealPassword,
-                          icon: Icon(
-                            _passwordRevealed
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            size: 18,
-                            color: LockrColors.textSecondary,
-                          ),
+                          icon: _passwordRevealed
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          onTap: _toggleRevealPassword,
                         ),
-                      IconButton(
+                      const SizedBox(width: 6),
+                      _SquareActionButton(
                         tooltip: 'Copy password (auto-clears)',
-                        onPressed: _copyPassword,
-                        icon: Icon(
-                          _recentlyCopiedKey == 'password'
-                              ? Icons.check_rounded
-                              : Icons.copy_rounded,
-                          size: 17,
-                          color: _recentlyCopiedKey == 'password'
-                              ? LockrColors.statusSafe
-                              : LockrColors.pureWhite,
-                        ),
+                        icon: passwordCopied
+                            ? Icons.check_rounded
+                            : Icons.copy_rounded,
+                        iconColor: passwordCopied
+                            ? LockrColors.statusSafe
+                            : LockrColors.orangeLight,
+                        onTap: _copyPassword,
                       ),
                     ],
                   ),
                 ),
-                if (cred.websiteUrl != null && cred.websiteUrl!.isNotEmpty) ...[
-                  const Divider(height: 1),
-                  _FieldRow(
+
+                if (cred.websiteUrl != null &&
+                    cred.websiteUrl!.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  _RecessedFieldTile(
+                    icon: Icons.language_rounded,
                     label: 'WEBSITE URL',
                     value: cred.websiteUrl!,
                     isMono: true,
-                    trailing: IconButton(
+                    trailing: _SquareActionButton(
                       tooltip: 'Copy URL',
-                      onPressed: () => _copySecret(
+                      icon: _recentlyCopiedKey == 'url'
+                          ? Icons.check_rounded
+                          : Icons.copy_rounded,
+                      iconColor: _recentlyCopiedKey == 'url'
+                          ? LockrColors.statusSafe
+                          : LockrColors.textSecondary,
+                      onTap: () => _copySecret(
                         cred.websiteUrl!,
                         label: 'Website URL',
                         feedbackKey: 'url',
                       ),
-                      icon: Icon(
-                        _recentlyCopiedKey == 'url'
-                            ? Icons.check_rounded
-                            : Icons.copy_rounded,
-                        size: 17,
-                        color: _recentlyCopiedKey == 'url'
-                            ? LockrColors.statusSafe
-                            : LockrColors.textSecondary,
-                      ),
                     ),
                   ),
                 ],
-                const Divider(height: 1),
-                Padding(
+                const SizedBox(height: 10),
+
+                // 2FA Protection Toggle Row
+                Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: LockrColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: LockrColors.border),
                   ),
                   child: Row(
                     children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: cred.has2faEnabled
+                              ? LockrColors.statusSafe.withValues(alpha: 0.14)
+                              : LockrColors.surfaceElevated,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: cred.has2faEnabled
+                                ? LockrColors.statusSafe.withValues(alpha: 0.3)
+                                : LockrColors.border,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.verified_user_outlined,
+                          size: 16,
+                          color: cred.has2faEnabled
+                              ? LockrColors.statusSafe
+                              : LockrColors.orangeLight,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,21 +685,22 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                             Text(
                               'TWO-FACTOR AUTHENTICATION (2FA)',
                               style: LockrText.mono(
-                                fontSize: 10,
+                                fontSize: 9.5,
                                 color: LockrColors.textMuted,
-                                letterSpacing: 1.0,
+                                letterSpacing: 0.9,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 3),
                             Text(
                               cred.has2faEnabled
                                   ? 'Protected with 2FA'
-                                  : 'Not enabled yet',
+                                  : 'Not enabled yet — recommended',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
                                 color: cred.has2faEnabled
                                     ? LockrColors.statusSafe
-                                    : LockrColors.statusWarning,
+                                    : LockrColors.orangeLight,
                               ),
                             ),
                           ],
@@ -443,7 +708,7 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                       ),
                       Switch.adaptive(
                         value: cred.has2faEnabled,
-                        activeTrackColor: LockrColors.slateBlue,
+                        activeTrackColor: LockrColors.orange,
                         onChanged: repo == null
                             ? null
                             : (_) => repo.toggle2fa(cred),
@@ -454,125 +719,165 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
-          // Password Health Summary Card
+          // 3. Password Health Card (24-Tick Precision Meter matching Dashboard)
           Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: LockrColors.surface,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: LockrColors.border),
-            ),
+            padding: const EdgeInsets.all(22),
+            decoration: _cardDecoration(),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'PASSWORD HEALTH',
-                      style: LockrText.mono(
-                        fontSize: 10,
-                        color: LockrColors.textMuted,
-                        letterSpacing: 1.0,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '$strengthLabel · $score/100',
-                      style: LockrText.mono(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: strengthColor,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: LinearProgressIndicator(
-                    value: score / 100.0,
-                    minHeight: 5,
-                    backgroundColor: LockrColors.border,
-                    color: strengthColor,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _BadgePill(
-                      label: daysOld == 0
-                          ? 'UPDATED TODAY'
-                          : 'UPDATED ${daysOld}D AGO',
-                      color: isAged
-                          ? LockrColors.statusWarning
-                          : LockrColors.textSecondary,
-                    ),
-                    if (widget.isReused)
-                      const _BadgePill(
-                        label: 'REUSED PASSWORD',
-                        color: LockrColors.statusDanger,
-                      ),
-                    if (score < 50 || widget.isReused || isAged)
-                      InkWell(
-                        onTap: widget.onEdit,
-                        borderRadius: BorderRadius.circular(5),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: LockrColors.pureWhite,
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: Text(
-                            'ROTATE PASSWORD →',
-                            style: LockrText.mono(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: LockrColors.canvas,
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Password Health',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: LockrColors.pureWhite,
                             ),
                           ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Offline entropy & reuse analysis',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: LockrColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _DotPill(
+                      label: '$strengthLabel · $score/100',
+                      color: strengthColor,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: LockrColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: LockrColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: 18,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: List.generate(totalTicks, (i) {
+                            final lit = i < activeTicks;
+                            return Expanded(
+                              child: Container(
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 1.5),
+                                decoration: BoxDecoration(
+                                  color: lit
+                                      ? strengthColor
+                                      : LockrColors.border
+                                          .withValues(alpha: 0.85),
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                            );
+                          }),
                         ),
                       ),
-                  ],
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _DotPill(
+                            label: daysOld == 0
+                                ? 'Updated today'
+                                : 'Updated ${daysOld}d ago',
+                            color: isAged
+                                ? LockrColors.orangeLight
+                                : LockrColors.textSecondary,
+                            showDot: isAged,
+                          ),
+                          if (widget.isReused)
+                            const _DotPill(
+                              label: 'Reused password',
+                              color: LockrColors.statusDanger,
+                            ),
+                          if (score < 50 || widget.isReused || isAged)
+                            InkWell(
+                              onTap: widget.onEdit,
+                              borderRadius: BorderRadius.circular(999),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 11,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: LockrColors.orangeButtonGradient,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: const Text(
+                                  'Rotate Password ›',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: LockrColors.warmStoneDark,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
 
-          // Encrypted Notes Card
+          // 4. Encrypted Notes Card (if present)
           if (_decryptedNotes != null && _decryptedNotes!.isNotEmpty) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: LockrColors.surface,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: LockrColors.border),
-              ),
+              padding: const EdgeInsets.all(22),
+              decoration: _cardDecoration(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'ENCRYPTED NOTES',
-                    style: LockrText.mono(
-                      fontSize: 10,
-                      color: LockrColors.textMuted,
-                      letterSpacing: 1.0,
+                  const Text(
+                    'Encrypted Notes',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: LockrColors.pureWhite,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  SelectableText(
-                    _decryptedNotes!,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: LockrColors.textPrimary,
-                      height: 1.5,
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: LockrColors.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: LockrColors.border),
+                    ),
+                    child: SelectableText(
+                      _decryptedNotes!,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: LockrColors.textPrimary,
+                        height: 1.55,
+                      ),
                     ),
                   ),
                 ],
@@ -580,39 +885,60 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
             ),
           ],
 
-          // Collapsible Password History (Last 5)
+          // 5. Collapsible Password History (Last 5)
           if (repo != null) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             StreamBuilder<List<PasswordHistory>>(
               stream: repo.watchPasswordHistory(cred.id),
               builder: (context, snap) {
                 final history = snap.data ?? const <PasswordHistory>[];
                 return Container(
-                  decoration: BoxDecoration(
-                    color: LockrColors.surface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: LockrColors.border),
-                  ),
+                  decoration: _cardDecoration(),
                   child: Column(
                     children: [
                       InkWell(
                         onTap: () => setState(
                           () => _historyExpanded = !_historyExpanded,
                         ),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(14),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
+                            horizontal: 22,
+                            vertical: 16,
                           ),
                           child: Row(
                             children: [
-                              Text(
-                                'PASSWORD HISTORY (${history.length}/5)',
-                                style: LockrText.mono(
-                                  fontSize: 10,
-                                  color: LockrColors.textSecondary,
-                                  letterSpacing: 1.0,
+                              const Icon(
+                                Icons.history_rounded,
+                                size: 17,
+                                color: LockrColors.orangeLight,
+                              ),
+                              const SizedBox(width: 10),
+                              const Text(
+                                'Password History',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: LockrColors.pureWhite,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: LockrColors.surfaceElevated,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: LockrColors.border),
+                                ),
+                                child: Text(
+                                  '${history.length}/5',
+                                  style: LockrText.mono(
+                                    fontSize: 10,
+                                    color: LockrColors.textSecondary,
+                                  ),
                                 ),
                               ),
                               const Spacer(),
@@ -620,7 +946,7 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                                 _historyExpanded
                                     ? Icons.expand_less_rounded
                                     : Icons.expand_more_rounded,
-                                size: 18,
+                                size: 20,
                                 color: LockrColors.textSecondary,
                               ),
                             ],
@@ -631,79 +957,103 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                         const Divider(height: 1),
                         if (history.isEmpty)
                           const Padding(
-                            padding: EdgeInsets.all(16),
+                            padding: EdgeInsets.all(20),
                             child: Text(
-                              'No previous passwords recorded yet. Updating this password automatically saves up to 5 previous encrypted versions.',
+                              'No previous passwords recorded yet. Updating this password automatically stores up to 5 encrypted versions.',
                               style: TextStyle(
-                                fontSize: 12,
-                                color: LockrColors.textMuted,
+                                fontSize: 12.5,
+                                color: LockrColors.textSecondary,
+                                height: 1.45,
                               ),
                             ),
                           )
                         else
-                          ...history.map((entry) {
-                            final clear = _revealedHistory[entry.id];
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              children: history.asMap().entries.map((entryMap) {
+                                final idx = entryMap.key;
+                                final entry = entryMap.value;
+                                final clear = _revealedHistory[entry.id];
+                                final histCopied =
+                                    _recentlyCopiedKey == 'hist-${entry.id}';
+                                return Padding(
+                                  padding: EdgeInsets.only(
+                                    bottom: idx < history.length - 1 ? 8 : 0,
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: LockrColors.surfaceSubtle,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border:
+                                          Border.all(color: LockrColors.border),
+                                    ),
+                                    child: Row(
                                       children: [
-                                        Text(
-                                          clear ?? '••••••••••••',
-                                          style: LockrText.mono(fontSize: 12.5),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          _formatDate(entry.changedAt),
-                                          style: LockrText.mono(
-                                            fontSize: 10,
-                                            color: LockrColors.textMuted,
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                clear ?? '••••••••••••',
+                                                style: LockrText.mono(
+                                                  fontSize: 12.5,
+                                                  color: LockrColors.pureWhite,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                _formatDate(entry.changedAt),
+                                                style: LockrText.mono(
+                                                  fontSize: 10,
+                                                  color: LockrColors.textMuted,
+                                                ),
+                                              ),
+                                            ],
                                           ),
+                                        ),
+                                        _SquareActionButton(
+                                          tooltip:
+                                              clear != null ? 'Hide' : 'Reveal',
+                                          icon: clear != null
+                                              ? Icons.visibility_off_outlined
+                                              : Icons.visibility_outlined,
+                                          onTap: () =>
+                                              _toggleHistoryReveal(entry),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        _SquareActionButton(
+                                          tooltip: 'Copy previous password',
+                                          icon: histCopied
+                                              ? Icons.check_rounded
+                                              : Icons.copy_rounded,
+                                          iconColor: histCopied
+                                              ? LockrColors.statusSafe
+                                              : LockrColors.textSecondary,
+                                          onTap: () async {
+                                            final val = clear ??
+                                                await repo
+                                                    .decryptHistoryPassword(
+                                                        entry);
+                                            await _copySecret(
+                                              val,
+                                              label: 'Previous Password',
+                                              feedbackKey: 'hist-${entry.id}',
+                                            );
+                                          },
                                         ),
                                       ],
                                     ),
                                   ),
-                                  IconButton(
-                                    tooltip: clear != null ? 'Hide' : 'Reveal',
-                                    onPressed: () =>
-                                        _toggleHistoryReveal(entry),
-                                    icon: Icon(
-                                      clear != null
-                                          ? Icons.visibility_off_outlined
-                                          : Icons.visibility_outlined,
-                                      size: 16,
-                                      color: LockrColors.textSecondary,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Copy old password',
-                                    onPressed: () async {
-                                      final val = clear ??
-                                          await repo
-                                              .decryptHistoryPassword(entry);
-                                      await _copySecret(
-                                        val,
-                                        label: 'Previous Password',
-                                        feedbackKey: 'hist-${entry.id}',
-                                      );
-                                    },
-                                    icon: const Icon(
-                                      Icons.copy_rounded,
-                                      size: 15,
-                                      color: LockrColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
+                                );
+                              }).toList(),
+                            ),
+                          ),
                       ],
                     ],
                   ),
@@ -726,14 +1076,16 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
   }
 }
 
-class _FieldRow extends StatelessWidget {
-  const _FieldRow({
+class _RecessedFieldTile extends StatelessWidget {
+  const _RecessedFieldTile({
+    required this.icon,
     required this.label,
     required this.value,
     required this.trailing,
     this.isMono = false,
   });
 
+  final IconData icon;
   final String label;
   final String value;
   final Widget trailing;
@@ -741,10 +1093,26 @@ class _FieldRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: LockrColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: LockrColors.border),
+      ),
       child: Row(
         children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: LockrColors.surfaceElevated,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: LockrColors.border),
+            ),
+            child: Icon(icon, size: 16, color: LockrColors.orangeLight),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -752,24 +1120,28 @@ class _FieldRow extends StatelessWidget {
                 Text(
                   label,
                   style: LockrText.mono(
-                    fontSize: 10,
+                    fontSize: 9.5,
                     color: LockrColors.textMuted,
-                    letterSpacing: 1.0,
+                    letterSpacing: 0.9,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 SelectableText(
                   value,
                   style: isMono
-                      ? LockrText.mono(fontSize: 13.5)
+                      ? LockrText.mono(
+                          fontSize: 13.5,
+                          color: LockrColors.pureWhite,
+                        )
                       : const TextStyle(
                           fontSize: 14,
-                          color: LockrColors.textPrimary,
+                          color: LockrColors.pureWhite,
                         ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 8),
           trailing,
         ],
       ),
@@ -777,28 +1149,96 @@ class _FieldRow extends StatelessWidget {
   }
 }
 
-class _BadgePill extends StatelessWidget {
-  const _BadgePill({required this.label, required this.color});
+class _SquareActionButton extends StatelessWidget {
+  const _SquareActionButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+    this.iconColor,
+    this.active = false,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final Color? iconColor;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          width: 34,
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active
+                ? LockrColors.orange.withValues(alpha: 0.14)
+                : LockrColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: active
+                  ? LockrColors.orange.withValues(alpha: 0.35)
+                  : LockrColors.border,
+            ),
+          ),
+          child: Icon(
+            icon,
+            size: 16,
+            color: iconColor ?? LockrColors.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DotPill extends StatelessWidget {
+  const _DotPill({
+    required this.label,
+    required this.color,
+    this.showDot = true,
+  });
 
   final String label;
   final Color color;
+  final bool showDot;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        label,
-        style: LockrText.mono(
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showDot) ...[
+            Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: LockrText.mono(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }
