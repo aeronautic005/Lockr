@@ -171,16 +171,16 @@ class _AppShellState extends ConsumerState<AppShell>
                     title: Row(
                       children: [
                         Container(
-                          width: 26,
-                          height: 26,
+                          width: 28,
+                          height: 28,
                           decoration: BoxDecoration(
-                            color: LockrColors.pureWhite,
-                            borderRadius: BorderRadius.circular(6),
+                            gradient: LockrColors.orangeGradient,
+                            borderRadius: BorderRadius.circular(7),
                           ),
                           child: const Icon(
                             Icons.shield_outlined,
-                            color: LockrColors.canvas,
-                            size: 15,
+                            color: LockrColors.warmStoneDark,
+                            size: 16,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -240,7 +240,7 @@ class _AppShellState extends ConsumerState<AppShell>
                               selectedIcon: Icon(
                                 item.icon,
                                 size: 20,
-                                color: LockrColors.pureWhite,
+                                color: LockrColors.orange,
                               ),
                               label: item.label == 'Security Hub'
                                   ? 'Hub'
@@ -361,29 +361,37 @@ class _DesktopSidebar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Brand Header
+          // Brand Header (Finovo-style glowing orange brand icon)
           Row(
             children: [
               Container(
-                width: 30,
-                height: 30,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
-                  color: LockrColors.pureWhite,
-                  borderRadius: BorderRadius.circular(7),
+                  gradient: LockrColors.orangeGradient,
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: LockrColors.orange.withValues(alpha: 0.32),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: const Icon(
                   Icons.shield_outlined,
-                  color: LockrColors.canvas,
-                  size: 17,
+                  color: LockrColors.warmStoneDark,
+                  size: 18,
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                'LOCKR',
-                style: LockrText.mono(
-                  fontSize: 15,
+              const Text(
+                'Lockr',
+                style: TextStyle(
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 2.0,
+                  color: LockrColors.pureWhite,
+                  letterSpacing: -0.2,
                 ),
               ),
               const Spacer(),
@@ -480,8 +488,15 @@ class _DesktopSidebar extends StatelessWidget {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: active ? LockrColors.pureWhite : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
+                    color: active
+                        ? LockrColors.surfaceElevated
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(9),
+                    border: active
+                        ? Border.all(
+                            color: LockrColors.orange.withValues(alpha: 0.35),
+                          )
+                        : null,
                   ),
                   child: Row(
                     children: [
@@ -489,7 +504,7 @@ class _DesktopSidebar extends StatelessWidget {
                         item.icon,
                         size: 16,
                         color: active
-                            ? LockrColors.canvas
+                            ? LockrColors.orange
                             : LockrColors.textSecondary,
                       ),
                       const SizedBox(width: 10),
@@ -500,7 +515,7 @@ class _DesktopSidebar extends StatelessWidget {
                           fontWeight:
                               active ? FontWeight.w600 : FontWeight.w500,
                           color: active
-                              ? LockrColors.canvas
+                              ? LockrColors.pureWhite
                               : LockrColors.textSecondary,
                         ),
                       ),

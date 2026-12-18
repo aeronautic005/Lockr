@@ -124,15 +124,23 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                         Row(
                           children: [
                             Container(
-                              width: 40,
-                              height: 40,
+                              width: 42,
+                              height: 42,
                               decoration: BoxDecoration(
-                                color: LockrColors.pureWhite,
-                                borderRadius: BorderRadius.circular(8),
+                                gradient: LockrColors.orangeGradient,
+                                borderRadius: BorderRadius.circular(10),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: LockrColors.orange
+                                        .withValues(alpha: 0.35),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
                               ),
                               child: const Icon(
                                 Icons.shield_outlined,
-                                color: LockrColors.canvas,
+                                color: LockrColors.warmStoneDark,
                                 size: 22,
                               ),
                             ),

@@ -1,37 +1,54 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lockr's pitch-black / obsidian design tokens inspired by matte bento
-/// dashboards (Image 2 colorway + Image 1 & 5 workspace hierarchy).
+/// Lockr's Finovo-inspired Black & Sunset Orange design tokens.
 class LockrColors {
   LockrColors._();
 
-  // Core monochrome surfaces
-  static const canvas = Color(0xFF0A0A0C);
-  static const surface = Color(0xFF141417);
-  static const surfaceElevated = Color(0xFF1C1C21);
-  static const surfaceSubtle = Color(0xFF101013);
+  // Warm pitch-black & espresso-obsidian surfaces
+  static const canvas = Color(0xFF0A0908);
+  static const surface = Color(0xFF141211);
+  static const surfaceElevated = Color(0xFF1E1A18);
+  static const surfaceSubtle = Color(0xFF0F0E0D);
 
-  // Hairline borders
-  static const border = Color(0xFF26262B);
-  static const borderStrong = Color(0xFF36363E);
+  // Warm hairline borders
+  static const border = Color(0xFF262220);
+  static const borderStrong = Color(0xFF3A332E);
 
-  // High-contrast monochrome foregrounds (tuned for crisp dark-mode legibility)
+  // High-contrast foregrounds
   static const pureWhite = Color(0xFFFFFFFF);
-  static const textPrimary = Color(0xFFF5F5F7);
-  static const textSecondary = Color(0xFFA0A0AB);
-  static const textMuted = Color(0xFF787885);
+  static const textPrimary = Color(0xFFF6F4F2);
+  static const textSecondary = Color(0xFFA69E98);
+  static const textMuted = Color(0xFF78706A);
 
-  // Selective muted bento accent surfaces (Image 2 approach)
-  static const slateBlue = Color(0xFF52678A);
-  static const slateBlueMuted = Color(0xFF3A4A66);
-  static const warmStone = Color(0xFFC2C0B6);
-  static const warmStoneDark = Color(0xFF1A1A18);
+  // Sunset Orange / Tangerine brand accent system
+  static const orange = Color(0xFFFF6B2B);
+  static const orangeLight = Color(0xFFFFA566);
+  static const orangePeach = Color(0xFFFFC799);
+  static const orangeDeep = Color(0xFFC94412);
 
-  // Desaturated semantic security indicators
-  static const statusSafe = Color(0xFF5E9E7A);
-  static const statusWarning = Color(0xFFC49A52);
-  static const statusDanger = Color(0xFFC25A5A);
+  // Aliases kept so all feature screens automatically harmonize in Black & Orange
+  static const slateBlue = orange;
+  static const slateBlueMuted = orangeDeep;
+  static const warmStone = orangeLight;
+  static const warmStoneDark = Color(0xFF140D09);
+
+  // Crisp semantic status colors
+  static const statusSafe = Color(0xFF34D399);
+  static const statusWarning = Color(0xFFF59E0B);
+  static const statusDanger = Color(0xFFEF5350);
+
+  static const LinearGradient orangeGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFA566), Color(0xFFFF6B2B), Color(0xFFE04D15)],
+  );
+
+  static const LinearGradient orangeButtonGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [Color(0xFFFF8C4A), Color(0xFFFF6324)],
+  );
 }
 
 class LockrText {
@@ -72,11 +89,11 @@ class LockrTheme {
       colorScheme: const ColorScheme.dark(
         surface: LockrColors.surface,
         onSurface: LockrColors.textPrimary,
-        primary: LockrColors.pureWhite,
-        onPrimary: LockrColors.canvas,
-        secondary: LockrColors.slateBlue,
-        onSecondary: LockrColors.pureWhite,
-        tertiary: LockrColors.warmStone,
+        primary: LockrColors.orange,
+        onPrimary: LockrColors.warmStoneDark,
+        secondary: LockrColors.orangeLight,
+        onSecondary: LockrColors.warmStoneDark,
+        tertiary: LockrColors.orangePeach,
         onTertiary: LockrColors.warmStoneDark,
         error: LockrColors.statusDanger,
         onError: LockrColors.pureWhite,
@@ -94,7 +111,7 @@ class LockrTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
           side: const BorderSide(color: LockrColors.border, width: 1),
         ),
       ),
@@ -107,34 +124,35 @@ class LockrTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: LockrColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: LockrColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: LockrColors.pureWhite, width: 1.2),
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: LockrColors.orange, width: 1.4),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: LockrColors.statusDanger),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: LockrColors.pureWhite,
-          foregroundColor: LockrColors.canvas,
+          backgroundColor: LockrColors.orange,
+          foregroundColor: LockrColors.warmStoneDark,
           disabledBackgroundColor: LockrColors.surfaceElevated,
           disabledForegroundColor: LockrColors.textMuted,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           textStyle: GoogleFonts.inter(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -143,7 +161,8 @@ class LockrTheme {
           foregroundColor: LockrColors.textPrimary,
           side: const BorderSide(color: LockrColors.borderStrong),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           textStyle: GoogleFonts.inter(
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -156,9 +175,9 @@ class LockrTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      hoverColor: LockrColors.pureWhite.withValues(alpha: 0.04),
-      splashColor: LockrColors.pureWhite.withValues(alpha: 0.06),
-      highlightColor: LockrColors.pureWhite.withValues(alpha: 0.03),
+      hoverColor: LockrColors.orange.withValues(alpha: 0.06),
+      splashColor: LockrColors.orange.withValues(alpha: 0.09),
+      highlightColor: LockrColors.orange.withValues(alpha: 0.04),
       scrollbarTheme: ScrollbarThemeData(
         thumbVisibility: WidgetStateProperty.all(false),
         thickness: WidgetStateProperty.all(5),
@@ -166,7 +185,7 @@ class LockrTheme {
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.hovered) ||
               states.contains(WidgetState.dragged)) {
-            return LockrColors.textMuted;
+            return LockrColors.orange.withValues(alpha: 0.7);
           }
           return LockrColors.borderStrong;
         }),
@@ -185,15 +204,13 @@ class LockrTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: LockrColors.canvas,
-        indicatorColor: LockrColors.surfaceElevated,
+        indicatorColor: LockrColors.orange.withValues(alpha: 0.16),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return GoogleFonts.inter(
             fontSize: 11,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-            color: selected
-                ? LockrColors.pureWhite
-                : LockrColors.textSecondary,
+            color: selected ? LockrColors.orange : LockrColors.textSecondary,
           );
         }),
       ),

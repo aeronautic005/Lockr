@@ -5,15 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/shell/quick_search_dialog.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/security/clipboard_manager.dart';
 import '../../../core/security/vault_session_controller.dart';
 import '../../../core/theme/lockr_theme.dart';
-import '../../checklist/data/security_hub_repository.dart';
 import '../../vault/data/vault_repository.dart';
 import '../../vault/presentation/vault_filter_provider.dart';
 
-/// Flux OS–inspired sculptural pitch-black Security Dashboard.
+/// Finovo-inspired Black & Sunset Orange 3-Row Security Dashboard.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
@@ -23,7 +23,6 @@ class DashboardScreen extends ConsumerWidget {
     final db = session.database;
     final header = session.header;
     final repo = ref.watch(vaultRepositoryProvider);
-    final hubRepo = ref.watch(securityHubRepositoryProvider);
 
     if (db == null) {
       return const SizedBox.shrink();
@@ -33,37 +32,43 @@ class DashboardScreen extends ConsumerWidget {
       stream: db.watchActiveCredentials(),
       builder: (context, credSnap) {
         final creds = credSnap.data ?? const <Credential>[];
-        return StreamBuilder<List<ChecklistItem>>(
-          stream: db.watchChecklistItems(),
-          builder: (context, checkSnap) {
-            final checklist = checkSnap.data ?? const <ChecklistItem>[];
-            return StreamBuilder<List<AwarenessTip>>(
-              stream: db.watchAwarenessTips(),
-              builder: (context, tipSnap) {
-                final tips = tipSnap.data ?? const <AwarenessTip>[];
-                return StreamBuilder<List<ActivityLog>>(
-                  stream: db.watchRecentActivity(limit: 120),
-                  builder: (context, logSnap) {
-                    final logs = logSnap.data ?? const <ActivityLog>[];
-                    return _FluxDashboardBody(
-                      credentials: creds,
-                      checklist: checklist,
-                      tips: tips,
-                      logs: logs,
-                      vaultRepo: repo,
-                      hubRepo: hubRepo,
-                      clipboardSeconds: header?.clipboardClearSeconds ?? 30,
-                      onSelectAuditFilter: (filter) {
-                        ref
-                            .read(vaultFilterProvider.notifier)
-                            .selectAuditFilter(filter);
-                        context.go('/vault');
-                      },
-                      onOpenCredential: (id) {
-                        ref.read(vaultFilterProvider.notifier)
-                          ..resetAll()
-                          ..selectCredential(id);
-                        context.go('/vault');
+        return StreamBuilder<List<Category>>(
+          stream: db.watchCategories(),
+          builder: (context, catSnap) {
+            final cats = catSnap.data ?? const <Category>[];
+            return StreamBuilder<List<ChecklistItem>>(
+              stream: db.watchChecklistItems(),
+              builder: (context, checkSnap) {
+                final checklist = checkSnap.data ?? const <ChecklistItem>[];
+                return StreamBuilder<List<AwarenessTip>>(
+                  stream: db.watchAwarenessTips(),
+                  builder: (context, tipSnap) {
+                    final tips = tipSnap.data ?? const <AwarenessTip>[];
+                    return StreamBuilder<List<ActivityLog>>(
+                      stream: db.watchRecentActivity(limit: 120),
+                      builder: (context, logSnap) {
+                        final logs = logSnap.data ?? const <ActivityLog>[];
+                        return _FinovoDashboardBody(
+                          credentials: creds,
+                          categories: cats,
+                          checklist: checklist,
+                          tips: tips,
+                          logs: logs,
+                          vaultRepo: repo,
+                          clipboardSeconds: header?.clipboardClearSeconds ?? 30,
+                          onSelectAuditFilter: (filter) {
+                            ref
+                                .read(vaultFilterProvider.notifier)
+                                .selectAuditFilter(filter);
+                            context.go('/vault');
+                          },
+                          onOpenCredential: (id) {
+                            ref.read(vaultFilterProvider.notifier)
+                              ..resetAll()
+                              ..selectCredential(id);
+                            context.go('/vault');
+                          },
+                        );
                       },
                     );
                   },
@@ -77,37 +82,39 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-class _FluxDashboardBody extends ConsumerStatefulWidget {
-  const _FluxDashboardBody({
+class _FinovoDashboardBody extends ConsumerStatefulWidget {
+  const _FinovoDashboardBody({
     required this.credentials,
+    required this.categories,
     required this.checklist,
     required this.tips,
     required this.logs,
     required this.vaultRepo,
-    required this.hubRepo,
     required this.clipboardSeconds,
     required this.onSelectAuditFilter,
     required this.onOpenCredential,
   });
 
   final List<Credential> credentials;
+  final List<Category> categories;
   final List<ChecklistItem> checklist;
   final List<AwarenessTip> tips;
   final List<ActivityLog> logs;
   final VaultRepository? vaultRepo;
-  final SecurityHubRepository? hubRepo;
   final int clipboardSeconds;
   final ValueChanged<VaultAuditFilter> onSelectAuditFilter;
   final ValueChanged<String> onOpenCredential;
 
   @override
-  ConsumerState<_FluxDashboardBody> createState() => _FluxDashboardBodyState();
+  ConsumerState<_FinovoDashboardBody> createState() =>
+      _FinovoDashboardBodyState();
 }
 
-class _FluxDashboardBodyState extends ConsumerState<_FluxDashboardBody> {
-  String? _copiedCredId;
+class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
+  String? _selectedQuickCredId;
+  bool _justCopiedQuick = false;
   Timer? _copiedTimer;
-  int _hubTab = 0; // 0 = Checklist, 1 = Daily Tip
+  int _activityFilter = 0; // 0=All, 1=Unlocks, 2=Changes, 3=Failed
 
   @override
   void dispose() {
@@ -115,7 +122,7 @@ class _FluxDashboardBodyState extends ConsumerState<_FluxDashboardBody> {
     super.dispose();
   }
 
-  Future<void> _quickCopy(Credential cred) async {
+  Future<void> _copyQuickCredential(Credential cred) async {
     final repo = widget.vaultRepo;
     if (repo == null) return;
     final clear = await repo.decryptPassword(cred);
@@ -126,9 +133,9 @@ class _FluxDashboardBodyState extends ConsumerState<_FluxDashboardBody> {
         );
     _copiedTimer?.cancel();
     if (mounted) {
-      setState(() => _copiedCredId = cred.id);
-      _copiedTimer = Timer(const Duration(milliseconds: 1400), () {
-        if (mounted) setState(() => _copiedCredId = null);
+      setState(() => _justCopiedQuick = true);
+      _copiedTimer = Timer(const Duration(milliseconds: 1600), () {
+        if (mounted) setState(() => _justCopiedQuick = false);
       });
     }
   }
@@ -136,14 +143,11 @@ class _FluxDashboardBodyState extends ConsumerState<_FluxDashboardBody> {
   @override
   Widget build(BuildContext context) {
     final creds = widget.credentials;
+    final categories = widget.categories;
     final checklist = widget.checklist;
     final tips = widget.tips;
     final logs = widget.logs;
     final totalAccounts = creds.length;
-
-    final completedChecklist = checklist.where((c) => c.isCompleted).length;
-    final totalChecklist = checklist.length;
-    final pendingTasks = checklist.where((c) => !c.isCompleted).take(3).toList();
 
     final strongCount = creds.where((c) => c.strengthScore >= 70).length;
     final fairCount = creds
@@ -167,32 +171,90 @@ class _FluxDashboardBodyState extends ConsumerState<_FluxDashboardBody> {
         .where((c) => (fpCounts[c.passwordHashFingerprint] ?? 0) > 1)
         .length;
 
+    final completedChecklist = checklist.where((c) => c.isCompleted).length;
+    final totalChecklist = checklist.length;
     final checklistRatio =
         totalChecklist == 0 ? 0.0 : completedChecklist / totalChecklist;
+
     final avgStrength = totalAccounts == 0
         ? 0.0
         : creds.map((c) => c.strengthScore).fold<int>(0, (a, b) => a + b) /
             totalAccounts;
 
-    final double securityScore;
+    final int score;
     if (totalAccounts == 0) {
-      securityScore = 0;
+      score = 0;
     } else {
       final uniqueRatio = (totalAccounts - reusedCount) / totalAccounts;
       final freshRatio = (totalAccounts - agedCount) / totalAccounts;
       final twoFaRatio = (totalAccounts - no2faCount) / totalAccounts;
-      securityScore = ((avgStrength * 0.40) +
+      score = ((avgStrength * 0.40) +
               (uniqueRatio * 100 * 0.25) +
               (((freshRatio + twoFaRatio) / 2) * 100 * 0.15) +
               (checklistRatio * 100 * 0.20))
-          .clamp(0.0, 100.0);
+          .round()
+          .clamp(0, 100);
     }
 
     final twoFaPct = totalAccounts == 0
         ? 0
         : (((totalAccounts - no2faCount) / totalAccounts) * 100).round();
 
-    // Contextual awareness tip
+    // 7-day stacked capsule activity breakdown (Unlocks vs Changes)
+    final now = DateTime.now();
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final dayLabels = <String>[];
+    final dayUnlockCounts = <int>[];
+    final dayChangeCounts = <int>[];
+    for (var offset = 6; offset >= 0; offset--) {
+      final d = now.subtract(Duration(days: offset));
+      dayLabels.add(weekdays[d.weekday - 1]);
+      final dayLogs = logs.where((l) =>
+          l.createdAt.year == d.year &&
+          l.createdAt.month == d.month &&
+          l.createdAt.day == d.day);
+      dayUnlockCounts.add(
+        dayLogs
+            .where((l) =>
+                l.eventType == 'UNLOCK_SUCCESS' ||
+                l.eventType == 'VAULT_LOCKED')
+            .length,
+      );
+      dayChangeCounts.add(
+        dayLogs
+            .where((l) =>
+                l.eventType != 'UNLOCK_SUCCESS' &&
+                l.eventType != 'VAULT_LOCKED')
+            .length,
+      );
+    }
+
+    // Category distribution for Donut Chart
+    final catMap = {for (final c in categories) c.id: c.name};
+    final catCounts = <String, int>{};
+    for (final c in creds) {
+      final name = catMap[c.categoryId] ?? 'Other';
+      catCounts[name] = (catCounts[name] ?? 0) + 1;
+    }
+    final sortedCats = catCounts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    // Quick Copy accounts (top 5, favorites first)
+    final quickAccounts = ([...creds]..sort((a, b) {
+          if (a.isFavorite != b.isFavorite) return a.isFavorite ? -1 : 1;
+          return b.updatedAt.compareTo(a.updatedAt);
+        }))
+        .take(5)
+        .toList();
+    Credential? selectedQuick;
+    if (quickAccounts.isNotEmpty) {
+      selectedQuick = quickAccounts
+              .where((c) => c.id == _selectedQuickCredId)
+              .firstOrNull ??
+          quickAccounts.first;
+    }
+
+    // Contextual awareness tip for the radiant orange Vault Card
     AwarenessTip? featuredTip;
     if (reusedCount > 0) {
       featuredTip =
@@ -205,511 +267,327 @@ class _FluxDashboardBodyState extends ConsumerState<_FluxDashboardBody> {
     featuredTip ??= tips.where((t) => !t.isRead).firstOrNull ??
         (tips.isNotEmpty ? tips.first : null);
 
-    // Top 3 Pinned / Recent accounts for the "Your Vault" hero card
-    final topAccounts = ([...creds]..sort((a, b) {
-          if (a.isFavorite != b.isFavorite) return a.isFavorite ? -1 : 1;
-          return b.updatedAt.compareTo(a.updatedAt);
-        }))
-        .take(3)
-        .toList();
+    // Filtered recent activities for Row 3 table
+    final filteredLogs = logs.where((l) {
+      if (_activityFilter == 1) {
+        return l.eventType == 'UNLOCK_SUCCESS' || l.eventType == 'VAULT_LOCKED';
+      }
+      if (_activityFilter == 2) {
+        return l.eventType.startsWith('ITEM_') ||
+            l.eventType == 'PASSWORD_UPDATED';
+      }
+      if (_activityFilter == 3) {
+        return l.eventType == 'UNLOCK_FAIL';
+      }
+      return true;
+    }).take(5).toList();
 
-    // Last 7 days activity counts for the right-rail wave sparkline
-    final now = DateTime.now();
-    final dayLabels = <String>[];
-    final dayCounts = <int>[];
-    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    for (var offset = 6; offset >= 0; offset--) {
-      final d = now.subtract(Duration(days: offset));
-      dayLabels.add(weekdays[d.weekday - 1]);
-      final count = logs
-          .where((l) =>
-              l.createdAt.year == d.year &&
-              l.createdAt.month == d.month &&
-              l.createdAt.day == d.day)
-          .length;
-      dayCounts.add(count);
-    }
+    final issuesTotal = weakCount + reusedCount;
+    final greetingSub = totalAccounts == 0
+        ? 'Your encrypted vault is initialized. Add your first account to begin.'
+        : issuesTotal > 0
+            ? 'Your vault score is $score/100 · $issuesTotal ${issuesTotal == 1 ? 'credential needs' : 'credentials need'} attention.'
+            : 'Your vault score is $score/100 · Zero weak or reused passwords detected.';
+
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final todayStr = '${now.day} ${months[now.month - 1]} ${now.year}';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(22),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isDesktop = constraints.maxWidth >= 980;
-
-          final yourVaultCard = _YourVaultHeroCard(
-            totalAccounts: totalAccounts,
-            securityScore: securityScore.round(),
-            twoFaPct: twoFaPct,
-            completedChecklist: completedChecklist,
-            totalChecklist: totalChecklist,
-            accounts: topAccounts,
-            copiedId: _copiedCredId,
-            onCopy: _quickCopy,
-            onOpenAccount: widget.onOpenCredential,
-            onAddAccount: () => context.go('/vault'),
-          );
-
-          final utilizationCard = _VaultHealthArcCard(
-            score: securityScore,
-            totalAccounts: totalAccounts,
-            weakCount: weakCount,
-            reusedCount: reusedCount,
-            agedCount: agedCount,
-            no2faCount: no2faCount,
-            onSelectAudit: widget.onSelectAuditFilter,
-          );
-
-          final hubCard = _SecurityHubCard(
-            activeTab: _hubTab,
-            onTabChanged: (t) => setState(() => _hubTab = t),
-            pendingTasks: pendingTasks,
-            completedChecklist: completedChecklist,
-            totalChecklist: totalChecklist,
-            featuredTip: featuredTip,
-            onToggleTask: widget.hubRepo == null
-                ? null
-                : (item) => widget.hubRepo!.toggleChecklistItem(item),
-            onOpenHub: () => context.go('/hub'),
-          );
-
-          final rightRailCard = _RightTelemetryRail(
-            dayLabels: dayLabels,
-            dayCounts: dayCounts,
-            avgStrength: avgStrength,
-            totalAccounts: totalAccounts,
-            strongCount: strongCount,
-            fairCount: fairCount,
-            weakCount: weakCount,
-            onOpenLogs: () => context.go('/logs'),
-          );
-
-          if (isDesktop) {
-            return IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Main Stage (Left 7 cols)
-                  Expanded(
-                    flex: 7,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        yourVaultCard,
-                        const SizedBox(height: 16),
-                        Expanded(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: utilizationCard),
-                              const SizedBox(width: 16),
-                              Expanded(child: hubCard),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-
-                  // Sculptural Right Rail (Right 4 cols)
-                  Expanded(
-                    flex: 4,
-                    child: rightRailCard,
-                  ),
-                ],
-              ),
-            );
-          }
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              yourVaultCard,
-              const SizedBox(height: 14),
-              utilizationCard,
-              const SizedBox(height: 14),
-              hubCard,
-              const SizedBox(height: 14),
-              rightRailCard,
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// FLUX CARD DECORATION HELPER
-BoxDecoration _fluxCardDecoration({Color color = const Color(0xFF141418)}) {
-  return BoxDecoration(
-    color: color,
-    borderRadius: BorderRadius.circular(16),
-    border: Border.all(color: const Color(0xFF23232A), width: 1),
-  );
-}
-
-/// 1. TOP-LEFT WIDE CARD ("Your Nodes" -> "Your Vault")
-class _YourVaultHeroCard extends StatelessWidget {
-  const _YourVaultHeroCard({
-    required this.totalAccounts,
-    required this.securityScore,
-    required this.twoFaPct,
-    required this.completedChecklist,
-    required this.totalChecklist,
-    required this.accounts,
-    required this.copiedId,
-    required this.onCopy,
-    required this.onOpenAccount,
-    required this.onAddAccount,
-  });
-
-  final int totalAccounts;
-  final int securityScore;
-  final int twoFaPct;
-  final int completedChecklist;
-  final int totalChecklist;
-  final List<Credential> accounts;
-  final String? copiedId;
-  final ValueChanged<Credential> onCopy;
-  final ValueChanged<String> onOpenAccount;
-  final VoidCallback onAddAccount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: _fluxCardDecoration(),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header Row
-          Row(
-            children: [
-              const Text(
-                'Your Vault',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w600,
-                  color: LockrColors.pureWhite,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              const Spacer(),
-              InkWell(
-                onTap: onAddAccount,
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1E1E24),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFF2E2E36)),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.add, size: 14, color: LockrColors.pureWhite),
-                      SizedBox(width: 5),
-                      Text(
-                        'Add Account',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: LockrColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          // Sculpted Badge + 3 Headline KPI Metrics (Flux top strip)
+          // Top Finovo Greeting & Search Bar
           Wrap(
-            spacing: 24,
-            runSpacing: 16,
-            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 16,
+            runSpacing: 12,
             alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Sculpted Dark Metallic Shield Badge with Count Pill
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Color(0xFF3A3A44),
-                              Color(0xFF1A1A20),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: LockrColors.pureWhite.withValues(alpha: 0.16),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.45),
-                              blurRadius: 12,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.shield_outlined,
-                          size: 26,
-                          color: LockrColors.pureWhite,
-                        ),
-                      ),
-                      Positioned(
-                        right: -5,
-                        bottom: -5,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF101014),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFF32323C)),
-                          ),
-                          child: Text(
-                            '$totalAccounts',
-                            style: LockrText.mono(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: LockrColors.pureWhite,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  const Text(
+                    'Security Overview',
+                    style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w600,
+                      color: LockrColors.pureWhite,
+                      letterSpacing: -0.4,
+                    ),
                   ),
-                  const SizedBox(width: 22),
-                  _FluxHeadlineMetric(
-                    label: 'Security Score',
-                    value: totalAccounts == 0 ? '—' : '$securityScore',
-                    unit: '/100',
-                  ),
-                  const SizedBox(width: 28),
-                  _FluxHeadlineMetric(
-                    label: '2FA Coverage',
-                    value: '$twoFaPct%',
-                    unit: 'protected',
+                  const SizedBox(height: 3),
+                  Text(
+                    greetingSub,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: LockrColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
-              _FluxHeadlineMetric(
-                label: 'Hygiene Checklist',
-                value: '$completedChecklist/$totalChecklist',
-                unit: 'done',
-                alignEnd: true,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          // Inner Dark Glass List of Accounts (Flux's Stratus / Nimbus rows)
-          Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFF0E0E12),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF1E1E25)),
-            ),
-            child: accounts.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(22),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.key_outlined,
-                          size: 20,
-                          color: LockrColors.textSecondary,
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Text(
-                            'Your encrypted vault is ready — add your first account to populate live health telemetry.',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: LockrColors.textSecondary,
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  InkWell(
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => const QuickSearchDialog(),
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 240,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: LockrColors.surface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: LockrColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.search_rounded,
+                            size: 16,
+                            color: LockrColors.textMuted,
+                          ),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Search accounts, tags...',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: LockrColors.textMuted,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        FilledButton(
-                          onPressed: onAddAccount,
-                          child: const Text('Add First'),
-                        ),
-                      ],
-                    ),
-                  )
-                : Column(
-                    children: accounts.asMap().entries.map((entry) {
-                      final i = entry.key;
-                      final cred = entry.value;
-                      final isCopied = copiedId == cred.id;
-                      final score = cred.strengthScore;
-                      final pillBg = score >= 70
-                          ? const Color(0xFF173A26)
-                          : score >= 50
-                              ? const Color(0xFF3A3017)
-                              : const Color(0xFF3D1A1E);
-                      final pillFg = score >= 70
-                          ? const Color(0xFF6EE7A0)
-                          : score >= 50
-                              ? const Color(0xFFE5C068)
-                              : const Color(0xFFF07B7B);
-                      final pillText = score >= 70
-                          ? 'STRONG · $score'
-                          : score >= 50
-                              ? 'FAIR · $score'
-                              : 'WEAK · $score';
-
-                      return Column(
-                        children: [
-                          if (i > 0)
-                            const Divider(height: 1, color: Color(0xFF1C1C23)),
-                          InkWell(
-                            onTap: () => onOpenAccount(cred.id),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 13,
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 28,
-                                    height: 28,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: LockrColors.pureWhite,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      cred.title.isNotEmpty
-                                          ? cred.title
-                                              .substring(0, 1)
-                                              .toUpperCase()
-                                          : '?',
-                                      style: LockrText.mono(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: LockrColors.canvas,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Flexible(
-                                              child: Text(
-                                                cred.title,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: LockrColors.pureWhite,
-                                                ),
-                                              ),
-                                            ),
-                                            if (cred.isFavorite) ...[
-                                              const SizedBox(width: 6),
-                                              const Icon(
-                                                Icons.star_rounded,
-                                                size: 13,
-                                                color: LockrColors.warmStone,
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          cred.username,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: LockrColors.textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  // Flux-style glowing status pill
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: pillBg,
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 6,
-                                          height: 6,
-                                          decoration: BoxDecoration(
-                                            color: pillFg,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          pillText,
-                                          style: LockrText.mono(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: pillFg,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  IconButton(
-                                    tooltip: 'Copy password',
-                                    onPressed: () => onCopy(cred),
-                                    icon: Icon(
-                                      isCopied
-                                          ? Icons.check_rounded
-                                          : Icons.copy_rounded,
-                                      size: 16,
-                                      color: isCopied
-                                          ? const Color(0xFF6EE7A0)
-                                          : LockrColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: LockrColors.surfaceElevated,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              '/',
+                              style: LockrText.mono(
+                                fontSize: 10,
+                                color: LockrColors.textSecondary,
                               ),
                             ),
                           ),
                         ],
-                      );
-                    }).toList(),
+                      ),
+                    ),
                   ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: LockrColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: LockrColors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 13,
+                          color: LockrColors.textSecondary,
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          todayStr,
+                          style: LockrText.mono(
+                            fontSize: 11.5,
+                            color: LockrColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // Finovo 3-Row Responsive Bento Grid
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isDesktop = constraints.maxWidth >= 980;
+
+              final scoreHero = _FinovoScoreHeroCard(
+                score: score,
+                totalAccounts: totalAccounts,
+                strongCount: strongCount,
+                fairCount: fairCount,
+                weakCount: weakCount,
+                onAddAccount: () => context.go('/vault'),
+                onGenerate: () => context.go('/generator'),
+                onAuditWeak: () =>
+                    widget.onSelectAuditFilter(VaultAuditFilter.weak),
+              );
+
+              final kpiQuad = _FinovoKpiQuad(
+                totalAccounts: totalAccounts,
+                weakCount: weakCount,
+                twoFaPct: twoFaPct,
+                reusedCount: reusedCount,
+                onTapWeak: () =>
+                    widget.onSelectAuditFilter(VaultAuditFilter.weak),
+                onTapNo2fa: () =>
+                    widget.onSelectAuditFilter(VaultAuditFilter.missing2fa),
+                onTapReused: () =>
+                    widget.onSelectAuditFilter(VaultAuditFilter.reused),
+              );
+
+              final capsuleChart = _FinovoActivityCapsuleChart(
+                dayLabels: dayLabels,
+                unlockCounts: dayUnlockCounts,
+                changeCounts: dayChangeCounts,
+                totalEvents: logs.length,
+              );
+
+              final donutCard = _FinovoCategoryDonutCard(
+                totalAccounts: totalAccounts,
+                sortedCategories: sortedCats,
+              );
+
+              final checklistCard = _FinovoChecklistProgressCard(
+                checklist: checklist,
+                onOpenHub: () => context.go('/hub'),
+              );
+
+              final quickCopyCard = _FinovoQuickCopyCard(
+                accounts: quickAccounts,
+                selected: selectedQuick,
+                justCopied: _justCopiedQuick,
+                onSelect: (c) => setState(() {
+                  _selectedQuickCredId = c.id;
+                  _justCopiedQuick = false;
+                }),
+                onCopy: selectedQuick == null
+                    ? null
+                    : () => _copyQuickCredential(selectedQuick!),
+                onAddAccount: () => context.go('/vault'),
+                onOpenAll: () => context.go('/vault'),
+              );
+
+              final activityTable = _FinovoActivityTableCard(
+                logs: filteredLogs,
+                totalCount: logs.length,
+                activeFilter: _activityFilter,
+                onFilterChanged: (f) => setState(() => _activityFilter = f),
+                onViewAll: () => context.go('/logs'),
+              );
+
+              final orangeVaultCard = _FinovoRadiantVaultCard(
+                tip: featuredTip,
+                agedCount: agedCount,
+                onOpenHub: () => context.go('/hub'),
+              );
+
+              final tickMeterCard = _FinovoScoreTickMeterCard(
+                score: score,
+                completedChecklist: completedChecklist,
+                totalChecklist: totalChecklist,
+              );
+
+              if (isDesktop) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ROW 1 (5 : 3 : 4)
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: 5, child: scoreHero),
+                          const SizedBox(width: 14),
+                          Expanded(flex: 3, child: kpiQuad),
+                          const SizedBox(width: 14),
+                          Expanded(flex: 4, child: capsuleChart),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // ROW 2 (4 : 4 : 4)
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: 4, child: donutCard),
+                          const SizedBox(width: 14),
+                          Expanded(flex: 4, child: checklistCard),
+                          const SizedBox(width: 14),
+                          Expanded(flex: 4, child: quickCopyCard),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // ROW 3 (8 : 4)
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: 8, child: activityTable),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            flex: 4,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: orangeVaultCard),
+                                const SizedBox(height: 14),
+                                tickMeterCard,
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  scoreHero,
+                  const SizedBox(height: 14),
+                  kpiQuad,
+                  const SizedBox(height: 14),
+                  capsuleChart,
+                  const SizedBox(height: 14),
+                  donutCard,
+                  const SizedBox(height: 14),
+                  checklistCard,
+                  const SizedBox(height: 14),
+                  quickCopyCard,
+                  const SizedBox(height: 14),
+                  orangeVaultCard,
+                  const SizedBox(height: 14),
+                  tickMeterCard,
+                  const SizedBox(height: 14),
+                  activityTable,
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -717,313 +595,573 @@ class _YourVaultHeroCard extends StatelessWidget {
   }
 }
 
-class _FluxHeadlineMetric extends StatelessWidget {
-  const _FluxHeadlineMetric({
+BoxDecoration _finovoCard() => BoxDecoration(
+      color: LockrColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: LockrColors.border),
+    );
+
+/// ROW 1 LEFT: Finovo "Total balance" card with ambient warm orange top-right glow.
+class _FinovoScoreHeroCard extends StatelessWidget {
+  const _FinovoScoreHeroCard({
+    required this.score,
+    required this.totalAccounts,
+    required this.strongCount,
+    required this.fairCount,
+    required this.weakCount,
+    required this.onAddAccount,
+    required this.onGenerate,
+    required this.onAuditWeak,
+  });
+
+  final int score;
+  final int totalAccounts;
+  final int strongCount;
+  final int fairCount;
+  final int weakCount;
+  final VoidCallback onAddAccount;
+  final VoidCallback onGenerate;
+  final VoidCallback onAuditWeak;
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeColor = score >= 75
+        ? LockrColors.statusSafe
+        : score >= 50
+            ? LockrColors.orangeLight
+            : LockrColors.statusDanger;
+    final badgeText = score >= 75
+        ? 'STRONG'
+        : score >= 50
+            ? 'FAIR'
+            : 'AT RISK';
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        decoration: BoxDecoration(
+          color: LockrColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: LockrColors.border),
+          gradient: RadialGradient(
+            center: const Alignment(0.85, -0.75),
+            radius: 1.05,
+            colors: [
+              LockrColors.orange.withValues(alpha: 0.24),
+              LockrColors.orangeDeep.withValues(alpha: 0.08),
+              LockrColors.surface,
+            ],
+          ),
+        ),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // Top Score + Sparkline Row
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Security Score',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: LockrColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            totalAccounts == 0 ? '—' : '$score',
+                            style: LockrText.mono(
+                              fontSize: 40,
+                              fontWeight: FontWeight.w700,
+                              color: LockrColors.pureWhite,
+                              height: 1.0,
+                            ),
+                          ),
+                          Text(
+                            ' / 100',
+                            style: LockrText.mono(
+                              fontSize: 18,
+                              color: LockrColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: badgeColor.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Text(
+                              badgeText,
+                              style: LockrText.mono(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: badgeColor,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '$totalAccounts encrypted logins',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: LockrColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  width: 112,
+                  height: 62,
+                  child: CustomPaint(
+                    painter: _OrangeMiniSparklinePainter(score: score),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Action Buttons (Orange Primary + Dark Pills)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                InkWell(
+                  onTap: onAddAccount,
+                  borderRadius: BorderRadius.circular(9),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LockrColors.orangeButtonGradient,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.add_rounded,
+                          size: 16,
+                          color: LockrColors.warmStoneDark,
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          'Add Account',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: LockrColors.warmStoneDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                _DarkMiniActionBtn(
+                  icon: Icons.auto_awesome_outlined,
+                  label: 'Generate',
+                  onTap: onGenerate,
+                ),
+                _DarkMiniActionBtn(
+                  icon: Icons.shield_outlined,
+                  label: 'Audit',
+                  onTap: onAuditWeak,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Bottom 3 Mini-Tier Sub-Cards (Finovo USD | EUR | GBP wallet strip)
+            Row(
+              children: [
+                Expanded(
+                  child: _MiniTierBox(
+                    label: 'STRONG',
+                    count: strongCount,
+                    dotColor: LockrColors.statusSafe,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _MiniTierBox(
+                    label: 'FAIR',
+                    count: fairCount,
+                    dotColor: LockrColors.orangeLight,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _MiniTierBox(
+                    label: 'WEAK',
+                    count: weakCount,
+                    dotColor: LockrColors.statusDanger,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DarkMiniActionBtn extends StatelessWidget {
+  const _DarkMiniActionBtn({
+    required this.icon,
     required this.label,
-    required this.value,
-    required this.unit,
-    this.alignEnd = false,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(9),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: LockrColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: LockrColors.borderStrong),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: LockrColors.textPrimary),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: LockrColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniTierBox extends StatelessWidget {
+  const _MiniTierBox({
+    required this.label,
+    required this.count,
+    required this.dotColor,
   });
 
   final String label;
-  final String value;
-  final String unit;
-  final bool alignEnd;
+  final int count;
+  final Color dotColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: LockrColors.canvas.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: LockrColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: LockrText.mono(
+                  fontSize: 9.5,
+                  color: LockrColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            '$count',
+            style: LockrText.mono(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: LockrColors.pureWhite,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ROW 1 CENTER: Finovo 2x2 KPI Quad with radiant sunset-orange top-left highlight tile.
+class _FinovoKpiQuad extends StatelessWidget {
+  const _FinovoKpiQuad({
+    required this.totalAccounts,
+    required this.weakCount,
+    required this.twoFaPct,
+    required this.reusedCount,
+    required this.onTapWeak,
+    required this.onTapNo2fa,
+    required this.onTapReused,
+  });
+
+  final int totalAccounts;
+  final int weakCount;
+  final int twoFaPct;
+  final int reusedCount;
+  final VoidCallback onTapWeak;
+  final VoidCallback onTapNo2fa;
+  final VoidCallback onTapReused;
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment:
-          alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: LockrColors.textSecondary,
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Radiant Sunset-Orange Highlight Tile (Finovo "$950 Total earnings")
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    gradient: LockrColors.orangeGradient,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              color: LockrColors.warmStoneDark
+                                  .withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: const Icon(
+                              Icons.key_outlined,
+                              size: 14,
+                              color: LockrColors.warmStoneDark,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: LockrColors.pureWhite
+                                  .withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              'ACTIVE',
+                              style: LockrText.mono(
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800,
+                                color: LockrColors.warmStoneDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Accounts',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: LockrColors.warmStoneDark,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$totalAccounts',
+                            style: LockrText.mono(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              color: LockrColors.warmStoneDark,
+                              height: 1.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _DarkKpiCell(
+                  icon: Icons.warning_amber_rounded,
+                  label: 'Weak',
+                  value: '$weakCount',
+                  badge: weakCount > 0 ? 'FIX' : 'OK',
+                  badgeColor: weakCount > 0
+                      ? LockrColors.statusDanger
+                      : LockrColors.statusSafe,
+                  onTap: onTapWeak,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 4),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              value,
-              style: LockrText.mono(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: LockrColors.pureWhite,
+        const SizedBox(height: 10),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _DarkKpiCell(
+                  icon: Icons.verified_user_outlined,
+                  label: '2FA Rate',
+                  value: '$twoFaPct%',
+                  badge: twoFaPct >= 75 ? 'GOOD' : 'LOW',
+                  badgeColor: twoFaPct >= 75
+                      ? LockrColors.statusSafe
+                      : LockrColors.statusWarning,
+                  onTap: onTapNo2fa,
+                ),
               ),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              unit,
-              style: const TextStyle(
-                fontSize: 12,
-                color: LockrColors.textMuted,
+              const SizedBox(width: 10),
+              Expanded(
+                child: _DarkKpiCell(
+                  icon: Icons.content_copy_rounded,
+                  label: 'Reused',
+                  value: '$reusedCount',
+                  badge: reusedCount == 0 ? 'SAFE' : 'RISK',
+                  badgeColor: reusedCount == 0
+                      ? LockrColors.statusSafe
+                      : LockrColors.statusDanger,
+                  onTap: onTapReused,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-/// 2. BOTTOM-LEFT CARD ("Node Utilization" -> "Vault Health")
-/// Glowing white semicircular arc gauge + 2x2 mini-ring vulnerability panel.
-class _VaultHealthArcCard extends StatelessWidget {
-  const _VaultHealthArcCard({
-    required this.score,
-    required this.totalAccounts,
-    required this.weakCount,
-    required this.reusedCount,
-    required this.agedCount,
-    required this.no2faCount,
-    required this.onSelectAudit,
-  });
-
-  final double score;
-  final int totalAccounts;
-  final int weakCount;
-  final int reusedCount;
-  final int agedCount;
-  final int no2faCount;
-  final ValueChanged<VaultAuditFilter> onSelectAudit;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: _fluxCardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Header
-          Row(
-            children: [
-              _DarkMetallicCircleIcon(icon: Icons.radar_rounded),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Vault Health',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: LockrColors.pureWhite,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Security posture & vulnerability audit',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: LockrColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          // Semicircular Glowing White Arc Gauge (Flux "%13.5" centerpiece)
-          SizedBox(
-            height: 128,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: score / 100.0),
-              duration: const Duration(milliseconds: 750),
-              curve: Curves.easeOutCubic,
-              builder: (context, progress, _) => CustomPaint(
-                painter: _GlowingSemiArcPainter(progress: progress),
-                child: Align(
-                  alignment: const Alignment(0, 0.55),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        totalAccounts == 0
-                            ? '—'
-                            : '${(progress * 100).round()}%',
-                        style: LockrText.mono(
-                          fontSize: 34,
-                          fontWeight: FontWeight.w700,
-                          color: LockrColors.pureWhite,
-                          height: 1.0,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'by $totalAccounts ${totalAccounts == 1 ? 'account' : 'accounts'}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: LockrColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Inner Dark 2x2 Mini-Ring Audit Panel (Flux CPU/RAM/HDD style)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0E0E12),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF1E1E25)),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MiniRingStat(
-                        count: weakCount,
-                        total: totalAccounts,
-                        title: 'Weak',
-                        subtitle: 'Score < 50',
-                        ringColor: weakCount > 0
-                            ? LockrColors.statusDanger
-                            : LockrColors.statusSafe,
-                        onTap: () => onSelectAudit(VaultAuditFilter.weak),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _MiniRingStat(
-                        count: reusedCount,
-                        total: totalAccounts,
-                        title: 'Reused',
-                        subtitle: 'Duplicates',
-                        ringColor: reusedCount > 0
-                            ? LockrColors.statusDanger
-                            : LockrColors.statusSafe,
-                        onTap: () => onSelectAudit(VaultAuditFilter.reused),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MiniRingStat(
-                        count: agedCount,
-                        total: totalAccounts,
-                        title: 'Aged',
-                        subtitle: '6+ months',
-                        ringColor: agedCount > 0
-                            ? LockrColors.statusWarning
-                            : LockrColors.statusSafe,
-                        onTap: () => onSelectAudit(VaultAuditFilter.aged),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _MiniRingStat(
-                        count: no2faCount,
-                        total: totalAccounts,
-                        title: 'No 2FA',
-                        subtitle: 'Unprotected',
-                        ringColor: no2faCount > 0
-                            ? LockrColors.statusWarning
-                            : LockrColors.statusSafe,
-                        onTap: () => onSelectAudit(VaultAuditFilter.missing2fa),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MiniRingStat extends StatelessWidget {
-  const _MiniRingStat({
-    required this.count,
-    required this.total,
-    required this.title,
-    required this.subtitle,
-    required this.ringColor,
+class _DarkKpiCell extends StatelessWidget {
+  const _DarkKpiCell({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.badge,
+    required this.badgeColor,
     required this.onTap,
   });
 
-  final int count;
-  final int total;
-  final String title;
-  final String subtitle;
-  final Color ringColor;
+  final IconData icon;
+  final String label;
+  final String value;
+  final String badge;
+  final Color badgeColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final ratio = total == 0 ? 0.0 : (count / total).clamp(0.0, 1.0);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
-        child: Row(
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: _finovoCard(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            SizedBox(
-              width: 36,
-              height: 36,
-              child: CustomPaint(
-                painter: _MiniCirclePainter(
-                  progress: count == 0 ? 0 : math.max(ratio, 0.18),
-                  color: ringColor,
-                ),
-                child: Center(
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Icon(icon, size: 16, color: LockrColors.textSecondary),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeColor.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   child: Text(
-                    '$count',
+                    badge,
                     style: LockrText.mono(
-                      fontSize: 12,
+                      fontSize: 8.5,
                       fontWeight: FontWeight.w700,
-                      color: LockrColors.pureWhite,
+                      color: badgeColor,
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: LockrColors.pureWhite,
-                    ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: LockrColors.textSecondary,
                   ),
-                  Text(
-                    subtitle,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: LockrColors.textSecondary,
-                    ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: LockrText.mono(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: LockrColors.pureWhite,
+                    height: 1.05,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ),
@@ -1032,249 +1170,342 @@ class _MiniRingStat extends StatelessWidget {
   }
 }
 
-/// 3. BOTTOM-CENTER CARD ("Rewards" -> "Security Hub")
-/// Pill-tab switcher (Checklist | Daily Tip) + Flux white bottom CTA button.
-class _SecurityHubCard extends StatelessWidget {
-  const _SecurityHubCard({
-    required this.activeTab,
-    required this.onTabChanged,
-    required this.pendingTasks,
-    required this.completedChecklist,
-    required this.totalChecklist,
-    required this.featuredTip,
-    required this.onToggleTask,
-    required this.onOpenHub,
+/// ROW 1 RIGHT: Finovo "Total income" stacked orange & white capsule bar chart.
+class _FinovoActivityCapsuleChart extends StatelessWidget {
+  const _FinovoActivityCapsuleChart({
+    required this.dayLabels,
+    required this.unlockCounts,
+    required this.changeCounts,
+    required this.totalEvents,
   });
 
-  final int activeTab;
-  final ValueChanged<int> onTabChanged;
-  final List<ChecklistItem> pendingTasks;
-  final int completedChecklist;
-  final int totalChecklist;
-  final AwarenessTip? featuredTip;
-  final ValueChanged<ChecklistItem>? onToggleTask;
-  final VoidCallback onOpenHub;
+  final List<String> dayLabels;
+  final List<int> unlockCounts;
+  final List<int> changeCounts;
+  final int totalEvents;
 
   @override
   Widget build(BuildContext context) {
-    final boost = totalChecklist == 0
-        ? 0
-        : ((completedChecklist / totalChecklist) * 20).round();
+    var maxDay = 1;
+    for (var i = 0; i < dayLabels.length; i++) {
+      final sum = unlockCounts[i] + changeCounts[i];
+      if (sum > maxDay) maxDay = sum;
+    }
 
     return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: _fluxCardDecoration(),
+      padding: const EdgeInsets.all(20),
+      decoration: _finovoCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _DarkMetallicCircleIcon(icon: Icons.verified_user_outlined),
-                  const SizedBox(width: 12),
-                  const Expanded(
+                  const Text(
+                    'Vault Activity',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: LockrColors.pureWhite,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Text(
+                        '$totalEvents',
+                        style: LockrText.mono(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: LockrColors.pureWhite,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: LockrColors.statusSafe.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '7 DAYS',
+                          style: LockrText.mono(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            color: LockrColors.statusSafe,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const Spacer(),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _LegendDot(
+                    color: LockrColors.orange,
+                    label: 'Changes',
+                  ),
+                  const SizedBox(height: 4),
+                  const _LegendDot(
+                    color: LockrColors.pureWhite,
+                    label: 'Unlocks',
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // 7-Day Stacked Capsule Bars (Finovo style)
+          SizedBox(
+            height: 124,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: List.generate(dayLabels.length, (i) {
+                final isToday = i == dayLabels.length - 1;
+                final unlocks = unlockCounts[i];
+                final changes = changeCounts[i];
+                final total = unlocks + changes;
+                final topH = total == 0
+                    ? 12.0
+                    : ((changes / maxDay) * 46.0).clamp(changes > 0 ? 10.0 : 0.0, 46.0);
+                final botH = total == 0
+                    ? 14.0
+                    : ((unlocks / maxDay) * 46.0).clamp(unlocks > 0 ? 12.0 : 0.0, 46.0);
+
+                return Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (topH > 0)
+                        Container(
+                          width: 14,
+                          height: topH,
+                          decoration: BoxDecoration(
+                            gradient: isToday
+                                ? LockrColors.orangeGradient
+                                : null,
+                            color: isToday
+                                ? null
+                                : LockrColors.orange.withValues(
+                                    alpha: total == 0 ? 0.14 : 0.42,
+                                  ),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      const SizedBox(height: 4),
+                      if (botH > 0)
+                        Container(
+                          width: 14,
+                          height: botH,
+                          decoration: BoxDecoration(
+                            color: isToday
+                                ? LockrColors.pureWhite
+                                : LockrColors.borderStrong.withValues(
+                                    alpha: total == 0 ? 0.45 : 0.9,
+                                  ),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      Text(
+                        dayLabels[i],
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight:
+                              isToday ? FontWeight.w700 : FontWeight.w400,
+                          color: isToday
+                              ? LockrColors.pureWhite
+                              : LockrColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            color: LockrColors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// ROW 2 LEFT: Finovo "Spending by category" -> "Accounts by Category" Donut Chart.
+class _FinovoCategoryDonutCard extends StatelessWidget {
+  const _FinovoCategoryDonutCard({
+    required this.totalAccounts,
+    required this.sortedCategories,
+  });
+
+  final int totalAccounts;
+  final List<MapEntry<String, int>> sortedCategories;
+
+  static const _palette = [
+    LockrColors.orange,
+    LockrColors.orangeLight,
+    LockrColors.orangePeach,
+    Color(0xFF7A4B33),
+    Color(0xFF473E3A),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final topCats = sortedCategories.take(5).toList();
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: _finovoCard(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Accounts by Category',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: LockrColors.pureWhite,
+                ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                'Active vault distribution',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: LockrColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              SizedBox(
+                width: 116,
+                height: 116,
+                child: CustomPaint(
+                  painter: _OrangeDonutPainter(
+                    counts: topCats.map((e) => e.value).toList(),
+                    colors: _palette,
+                  ),
+                  child: Center(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Security Hub',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                          '$totalAccounts',
+                          style: LockrText.mono(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
                             color: LockrColors.pureWhite,
                           ),
                         ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Hygiene checklist & awareness guide',
+                        const Text(
+                          'accounts',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 10.5,
                             color: LockrColors.textSecondary,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Flux-style Pill Tabs
-              Row(
-                children: [
-                  _FluxPillTab(
-                    badge: '✓',
-                    label: 'Checklist',
-                    active: activeTab == 0,
-                    onTap: () => onTabChanged(0),
-                  ),
-                  const SizedBox(width: 8),
-                  _FluxPillTab(
-                    badge: 'i',
-                    label: 'Daily Tip',
-                    active: activeTab == 1,
-                    onTap: () => onTabChanged(1),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              if (activeTab == 0) ...[
-                if (pendingTasks.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Text(
-                      'All security hygiene tasks completed!',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        color: Color(0xFF6EE7A0),
-                      ),
-                    ),
-                  )
-                else
-                  ...pendingTasks.map(
-                    (task) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: InkWell(
-                        onTap: onToggleTask == null
-                            ? null
-                            : () => onToggleTask!(task),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.radio_button_unchecked_rounded,
-                              size: 16,
-                              color: LockrColors.textSecondary,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                task.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: LockrColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                const Divider(height: 22, color: Color(0xFF23232A)),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Score Boost',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: LockrColors.textSecondary,
-                      ),
-                    ),
-                    Text(
-                      '+$boost / 20 pts  ($completedChecklist/$totalChecklist)',
-                      style: LockrText.mono(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: LockrColors.pureWhite,
-                      ),
-                    ),
-                  ],
                 ),
-              ] else ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0E0E12),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFF22222A)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        (featuredTip?.category ?? 'SECURITY').toUpperCase(),
-                        style: LockrText.mono(
-                          fontSize: 10,
-                          color: LockrColors.warmStone,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        featuredTip?.title ?? 'Stay sharp online',
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          color: LockrColors.pureWhite,
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        featuredTip?.summary ??
-                            'Explore curated guides on phishing, links, and 2FA.',
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: topCats.isEmpty
+                    ? const Text(
+                        'No categorized accounts yet.',
+                        style: TextStyle(
                           fontSize: 12.5,
-                          color: LockrColors.textSecondary,
-                          height: 1.45,
+                          color: LockrColors.textMuted,
                         ),
+                      )
+                    : Column(
+                        children: topCats.asMap().entries.map((entry) {
+                          final idx = entry.key;
+                          final item = entry.value;
+                          final pct = totalAccounts == 0
+                              ? 0
+                              : ((item.value / totalAccounts) * 100).round();
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: _palette[idx % _palette.length],
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    item.key,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: LockrColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '${item.value}  $pct%',
+                                  style: LockrText.mono(
+                                    fontSize: 11.5,
+                                    color: LockrColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
                       ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          // Flux-style bottom CTA dock ("Run a node in Flux network" + pure-white button)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Strengthen your personal security posture',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: LockrColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              FilledButton(
-                onPressed: onOpenHub,
-                style: FilledButton.styleFrom(
-                  backgroundColor: LockrColors.pureWhite,
-                  foregroundColor: LockrColors.canvas,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Open Security Hub',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    SizedBox(width: 6),
-                    Icon(Icons.arrow_forward_rounded, size: 16),
-                  ],
-                ),
               ),
             ],
           ),
@@ -1284,131 +1515,508 @@ class _SecurityHubCard extends StatelessWidget {
   }
 }
 
-class _FluxPillTab extends StatelessWidget {
-  const _FluxPillTab({
-    required this.badge,
-    required this.label,
-    required this.active,
-    required this.onTap,
+/// ROW 2 CENTER: Finovo "Savings goals" -> "Security Checklist" Orange Progress Bars.
+class _FinovoChecklistProgressCard extends StatelessWidget {
+  const _FinovoChecklistProgressCard({
+    required this.checklist,
+    required this.onOpenHub,
   });
 
-  final String badge;
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
+  final List<ChecklistItem> checklist;
+  final VoidCallback onOpenHub;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? LockrColors.pureWhite : const Color(0xFF1A1A20),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: active ? LockrColors.pureWhite : const Color(0xFF282830),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 16,
-              height: 16,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: active
-                    ? LockrColors.canvas
-                    : const Color(0xFF2C2C34),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                badge,
-                style: LockrText.mono(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w700,
+    final groups = ['Passwords', 'Accounts', 'Device'];
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: _finovoCard(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'Security Goals',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
                   color: LockrColors.pureWhite,
                 ),
               ),
-            ),
-            const SizedBox(width: 7),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                color: active
-                    ? LockrColors.canvas
-                    : LockrColors.textSecondary,
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: LockrColors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '${checklist.length}',
+                  style: LockrText.mono(
+                    fontSize: 10.5,
+                    color: LockrColors.textSecondary,
+                  ),
+                ),
               ),
-            ),
-          ],
-        ),
+              const Spacer(),
+              InkWell(
+                onTap: onOpenHub,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: LockrColors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: LockrColors.border),
+                  ),
+                  child: const Text(
+                    'Open Hub',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: LockrColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ...groups.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final cat = entry.value;
+            final items = cat == 'Device'
+                ? checklist
+                    .where((i) => i.category == 'Device' || i.category == 'Backups')
+                    .toList()
+                : checklist.where((i) => i.category == cat).toList();
+            final done = items.where((i) => i.isCompleted).length;
+            final total = items.length;
+            final ratio = total == 0 ? 0.0 : done / total;
+            final pct = (ratio * 100).round();
+            final isHighlighted = idx == 1;
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: idx < groups.length - 1 ? 14 : 0),
+              child: InkWell(
+                onTap: onOpenHub,
+                borderRadius: BorderRadius.circular(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            gradient: isHighlighted
+                                ? LockrColors.orangeGradient
+                                : null,
+                            color: isHighlighted
+                                ? null
+                                : LockrColors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                          child: Icon(
+                            cat == 'Passwords'
+                                ? Icons.key_outlined
+                                : cat == 'Accounts'
+                                    ? Icons.verified_user_outlined
+                                    : Icons.laptop_outlined,
+                            size: 15,
+                            color: isHighlighted
+                                ? LockrColors.warmStoneDark
+                                : LockrColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                cat == 'Device' ? 'Device & Backups' : '$cat Hygiene',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: LockrColors.pureWhite,
+                                ),
+                              ),
+                              Text(
+                                '$done of $total completed',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: LockrColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          '$pct%',
+                          style: LockrText.mono(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: isHighlighted
+                                ? LockrColors.orangeLight
+                                : LockrColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: ratio,
+                        minHeight: 5,
+                        backgroundColor: LockrColors.border,
+                        color: isHighlighted
+                            ? LockrColors.orange
+                            : LockrColors.pureWhite,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }
 }
 
-/// 4. RIGHT FULL-HEIGHT RAIL (Flux Node Count + Resources Ring + Total Cores Bars)
-class _RightTelemetryRail extends StatelessWidget {
-  const _RightTelemetryRail({
-    required this.dayLabels,
-    required this.dayCounts,
-    required this.avgStrength,
-    required this.totalAccounts,
-    required this.strongCount,
-    required this.fairCount,
-    required this.weakCount,
-    required this.onOpenLogs,
+/// ROW 2 RIGHT: Finovo "Quick transfer" -> "Quick Copy Vault" with circular avatars & orange CTA.
+class _FinovoQuickCopyCard extends StatelessWidget {
+  const _FinovoQuickCopyCard({
+    required this.accounts,
+    required this.selected,
+    required this.justCopied,
+    required this.onSelect,
+    required this.onCopy,
+    required this.onAddAccount,
+    required this.onOpenAll,
   });
 
-  final List<String> dayLabels;
-  final List<int> dayCounts;
-  final double avgStrength;
-  final int totalAccounts;
-  final int strongCount;
-  final int fairCount;
-  final int weakCount;
-  final VoidCallback onOpenLogs;
+  final List<Credential> accounts;
+  final Credential? selected;
+  final bool justCopied;
+  final ValueChanged<Credential> onSelect;
+  final VoidCallback? onCopy;
+  final VoidCallback onAddAccount;
+  final VoidCallback onOpenAll;
 
   @override
   Widget build(BuildContext context) {
-    final todayEvents = dayCounts.isNotEmpty ? dayCounts.last : 0;
-    final avgPct = avgStrength.round();
-    final tierLabel = avgPct >= 80
-        ? 'ELITE'
-        : avgPct >= 65
-            ? 'STRONG'
-            : avgPct >= 45
-                ? 'FAIR'
-                : 'WEAK';
-
     return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: _fluxCardDecoration(),
+      padding: const EdgeInsets.all(20),
+      decoration: _finovoCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Top: Vault Activity 7-Day Wave Sparkline (Flux Node Count style)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          Row(
+            children: [
+              const Text(
+                'Quick Copy',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: LockrColors.pureWhite,
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: onOpenAll,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text(
+                  'All accounts ›',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: LockrColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Circular Account Avatar Row (Finovo contacts row)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              InkWell(
+                onTap: onAddAccount,
+                borderRadius: BorderRadius.circular(24),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: LockrColors.surfaceSubtle,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: LockrColors.borderStrong),
+                      ),
+                      child: const Icon(
+                        Icons.add,
+                        size: 18,
+                        color: LockrColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    const Text(
+                      'Add',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: LockrColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ...accounts.take(4).map((cred) {
+                final active = selected?.id == cred.id;
+                final initials = cred.title.length >= 2
+                    ? cred.title.substring(0, 2).toUpperCase()
+                    : cred.title.toUpperCase();
+                return InkWell(
+                  onTap: () => onSelect(cred),
+                  borderRadius: BorderRadius.circular(24),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          gradient: active ? LockrColors.orangeGradient : null,
+                          color: active ? null : LockrColors.surfaceElevated,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: active
+                                ? LockrColors.orangePeach
+                                : LockrColors.border,
+                            width: active ? 2 : 1,
+                          ),
+                        ),
+                        child: Text(
+                          initials,
+                          style: LockrText.mono(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: active
+                                ? LockrColors.warmStoneDark
+                                : LockrColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      SizedBox(
+                        width: 48,
+                        child: Text(
+                          cred.title,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight:
+                                active ? FontWeight.w600 : FontWeight.w400,
+                            color: active
+                                ? LockrColors.pureWhite
+                                : LockrColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Selected Credential Preview Strip
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: LockrColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: LockrColors.border),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    selected?.username ?? 'Add an account to copy quickly',
+                    overflow: TextOverflow.ellipsis,
+                    style: LockrText.mono(
+                      fontSize: 12,
+                      color: selected != null
+                          ? LockrColors.pureWhite
+                          : LockrColors.textMuted,
+                    ),
+                  ),
+                ),
+                if (selected != null) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    'SCORE ${selected!.strengthScore}',
+                    style: LockrText.mono(
+                      fontSize: 10,
+                      color: LockrColors.orangeLight,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Full-Width Radiant Orange Gradient CTA (Finovo "Send $250.00 to Leo ->")
+          InkWell(
+            onTap: onCopy ?? onAddAccount,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: LockrColors.orangeButtonGradient,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                selected == null
+                    ? 'Add First Account ↗'
+                    : justCopied
+                        ? 'Copied ${selected!.title} Password ✓'
+                        : 'Copy ${selected!.title} Password ↗',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: LockrColors.warmStoneDark,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ROW 3 LEFT: Finovo "Recent activities" table with filter pills & status badges.
+class _FinovoActivityTableCard extends StatelessWidget {
+  const _FinovoActivityTableCard({
+    required this.logs,
+    required this.totalCount,
+    required this.activeFilter,
+    required this.onFilterChanged,
+    required this.onViewAll,
+  });
+
+  final List<ActivityLog> logs;
+  final int totalCount;
+  final int activeFilter;
+  final ValueChanged<int> onFilterChanged;
+  final VoidCallback onViewAll;
+
+  @override
+  Widget build(BuildContext context) {
+    const filters = ['All', 'Unlocks', 'Changes', 'Failed'];
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: _finovoCard(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'Vault Activity',
+                    'Recent activities',
                     style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: LockrColors.pureWhite,
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: LockrColors.surfaceElevated,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      '$totalCount',
+                      style: LockrText.mono(
+                        fontSize: 10.5,
+                        color: LockrColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  ...filters.asMap().entries.map((e) {
+                    final active = activeFilter == e.key;
+                    return InkWell(
+                      onTap: () => onFilterChanged(e.key),
+                      borderRadius: BorderRadius.circular(7),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? LockrColors.surfaceElevated
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(
+                            color: active
+                                ? LockrColors.borderStrong
+                                : Colors.transparent,
+                          ),
+                        ),
+                        child: Text(
+                          e.value,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight:
+                                active ? FontWeight.w600 : FontWeight.w400,
+                            color: active
+                                ? LockrColors.pureWhite
+                                : LockrColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
                   TextButton(
-                    onPressed: onOpenLogs,
+                    onPressed: onViewAll,
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -1418,224 +2026,320 @@ class _RightTelemetryRail extends StatelessWidget {
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     child: Text(
-                      'LOGS →',
+                      'Full Log →',
                       style: LockrText.mono(
-                        fontSize: 10.5,
-                        color: LockrColors.textSecondary,
+                        fontSize: 11,
+                        color: LockrColors.orangeLight,
                       ),
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 92,
-                child: CustomPaint(
-                  painter: _FluxWaveChartPainter(counts: dayCounts),
-                  child: Align(
-                    alignment: const Alignment(0.92, -0.85),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0E0E12),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFF2E2E38)),
-                      ),
-                      child: Text(
-                        '$todayEvents today',
-                        style: LockrText.mono(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: LockrColors.pureWhite,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: dayLabels.asMap().entries.map((entry) {
-                  final isToday = entry.key == dayLabels.length - 1;
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isToday ? LockrColors.pureWhite : Colors.transparent,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      entry.value,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight:
-                            isToday ? FontWeight.w700 : FontWeight.w400,
-                        color: isToday
-                            ? LockrColors.canvas
-                            : LockrColors.textSecondary,
-                      ),
-                    ),
-                  );
-                }).toList(),
               ),
             ],
           ),
-
-          const Divider(height: 28, color: Color(0xFF22222A)),
-
-          // Middle: Sculptural Circular Radial Gauge ("Resources" -> "Strength Index")
-          Column(
-            children: [
-              Row(
-                children: [
-                  _DarkMetallicCircleIcon(icon: Icons.bolt_rounded),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Strength Index',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: LockrColors.pureWhite,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Average password entropy score',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: LockrColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+          const SizedBox(height: 12),
+          const Divider(height: 1),
+          const SizedBox(height: 4),
+          if (logs.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(
+                child: Text(
+                  'No matching security events.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: LockrColors.textSecondary,
                   ),
-                ],
+                ),
               ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: 168,
-                height: 168,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0, end: avgStrength / 100.0),
-                  duration: const Duration(milliseconds: 750),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, val, _) => CustomPaint(
-                    painter: _FluxBezelDialPainter(progress: val),
-                    child: Center(
+            )
+          else
+            ...logs.map((log) {
+              final isFail = log.eventType == 'UNLOCK_FAIL';
+              final isExport = log.eventType.contains('EXPORT') ||
+                  log.eventType.contains('IMPORT');
+              final statusColor = isFail
+                  ? LockrColors.statusDanger
+                  : isExport
+                      ? LockrColors.orangeLight
+                      : LockrColors.statusSafe;
+              final statusText = isFail
+                  ? 'Blocked'
+                  : isExport
+                      ? 'Backup'
+                      : 'Verified';
+
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: LockrColors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Icon(
+                        isFail
+                            ? Icons.gpp_bad_outlined
+                            : log.eventType.contains('UNLOCK')
+                                ? Icons.lock_open_rounded
+                                : Icons.key_outlined,
+                        size: 14,
+                        color: isFail
+                            ? LockrColors.statusDanger
+                            : LockrColors.orangeLight,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
                       child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            tierLabel,
-                            style: LockrText.mono(
-                              fontSize: 10,
-                              color: LockrColors.textSecondary,
-                              letterSpacing: 2.0,
+                            log.description,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: LockrColors.pureWhite,
                             ),
                           ),
-                          const SizedBox(height: 4),
                           Text(
-                            '${(val * 100).round()}%',
+                            log.eventType,
                             style: LockrText.mono(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w700,
-                              color: LockrColors.pureWhite,
+                              fontSize: 10,
+                              color: LockrColors.textMuted,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '${log.createdAt.hour.toString().padLeft(2, '0')}:${log.createdAt.minute.toString().padLeft(2, '0')}',
+                      style: LockrText.mono(
+                        fontSize: 11.5,
+                        color: LockrColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: statusColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            statusText,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: statusColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+}
+
+/// ROW 3 RIGHT TOP: Finovo "My cards" -> Radiant Sunset-Orange Vault & Tip Card.
+class _FinovoRadiantVaultCard extends StatelessWidget {
+  const _FinovoRadiantVaultCard({
+    required this.tip,
+    required this.agedCount,
+    required this.onOpenHub,
+  });
+
+  final AwarenessTip? tip;
+  final int agedCount;
+  final VoidCallback onOpenHub;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onOpenHub,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: LockrColors.orangeGradient,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'LOCKR · DAILY SECURITY BRIEF',
+                  style: LockrText.mono(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: LockrColors.warmStoneDark.withValues(alpha: 0.78),
+                    letterSpacing: 0.9,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  width: 26,
+                  height: 26,
+                  decoration: const BoxDecoration(
+                    color: LockrColors.warmStoneDark,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.north_east_rounded,
+                    size: 14,
+                    color: LockrColors.orangeLight,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              tip?.title ?? 'Stay ahead of phishing & reuse attacks',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w800,
+                color: LockrColors.warmStoneDark,
+                height: 1.25,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              tip?.summary ??
+                  'Open the Security Hub for curated guides and checklist steps.',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: LockrColors.warmStoneDark.withValues(alpha: 0.85),
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'ARGON2ID · AES-256-GCM · ${agedCount > 0 ? '$agedCount AGED' : 'ALL FRESH'}',
+              style: LockrText.mono(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+                color: LockrColors.warmStoneDark.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// ROW 3 RIGHT BOTTOM: Finovo "Monthly spending limit" -> 28-Tick Orange Security Score Meter.
+class _FinovoScoreTickMeterCard extends StatelessWidget {
+  const _FinovoScoreTickMeterCard({
+    required this.score,
+    required this.completedChecklist,
+    required this.totalChecklist,
+  });
+
+  final int score;
+  final int completedChecklist;
+  final int totalChecklist;
+
+  @override
+  Widget build(BuildContext context) {
+    const totalTicks = 28;
+    final activeTicks = ((score / 100.0) * totalTicks).round().clamp(0, totalTicks);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: _finovoCard(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'Security Score Meter',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: LockrColors.pureWhite,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: LockrColors.orange.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '$score% SCORE',
+                  style: LockrText.mono(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: LockrColors.orangeLight,
                   ),
                 ),
               ),
             ],
           ),
-
-          const SizedBox(height: 20),
-
-          // Bottom: Dark Capsule Progress Bars ("Total Cores" -> "Password Tiers")
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0E0E12),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF1E1E25)),
+          const SizedBox(height: 6),
+          Text(
+            '$completedChecklist of $totalChecklist checklist tasks done',
+            style: const TextStyle(
+              fontSize: 12,
+              color: LockrColors.textSecondary,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.layers_outlined,
-                      size: 15,
-                      color: LockrColors.textSecondary,
+          ),
+          const SizedBox(height: 12),
+          // 28 Vertical Orange Capsule Ticks (Finovo bottom-right meter)
+          SizedBox(
+            height: 22,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(totalTicks, (i) {
+                final lit = i < activeTicks;
+                return Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                    decoration: BoxDecoration(
+                      gradient: lit ? LockrColors.orangeGradient : null,
+                      color: lit ? null : LockrColors.border,
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                    const SizedBox(width: 7),
-                    const Text(
-                      'Total Accounts:',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: LockrColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF18181F),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFF2C2C36)),
-                      ),
-                      child: Text(
-                        '$totalAccounts',
-                        style: LockrText.mono(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: LockrColors.pureWhite,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                _FluxSilverBarRow(
-                  badge: 'S',
-                  label: 'Strong',
-                  count: strongCount,
-                  total: totalAccounts,
-                  fillColor: LockrColors.pureWhite,
-                ),
-                const SizedBox(height: 10),
-                _FluxSilverBarRow(
-                  badge: 'F',
-                  label: 'Fair',
-                  count: fairCount,
-                  total: totalAccounts,
-                  fillColor: LockrColors.warmStone,
-                ),
-                const SizedBox(height: 10),
-                _FluxSilverBarRow(
-                  badge: 'W',
-                  label: 'Weak',
-                  count: weakCount,
-                  total: totalAccounts,
-                  fillColor: LockrColors.statusDanger,
-                ),
-              ],
+                  ),
+                );
+              }),
             ),
           ),
         ],
@@ -1644,394 +2348,103 @@ class _RightTelemetryRail extends StatelessWidget {
   }
 }
 
-class _FluxSilverBarRow extends StatelessWidget {
-  const _FluxSilverBarRow({
-    required this.badge,
-    required this.label,
-    required this.count,
-    required this.total,
-    required this.fillColor,
-  });
+class _OrangeMiniSparklinePainter extends CustomPainter {
+  _OrangeMiniSparklinePainter({required this.score});
 
-  final String badge;
-  final String label;
-  final int count;
-  final int total;
-  final Color fillColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final ratio = total == 0 ? 0.0 : (count / total).clamp(0.0, 1.0);
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            height: 12,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1B1B22),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFF282832)),
-            ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: count == 0 ? 0.0 : math.max(ratio, 0.14),
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        fillColor.withValues(alpha: 0.55),
-                        fillColor,
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Container(
-          width: 18,
-          height: 18,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: LockrColors.pureWhite,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(
-            badge,
-            style: LockrText.mono(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-              color: LockrColors.canvas,
-            ),
-          ),
-        ),
-        const SizedBox(width: 7),
-        SizedBox(
-          width: 48,
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: LockrColors.textPrimary,
-            ),
-          ),
-        ),
-        SizedBox(
-          width: 24,
-          child: Text(
-            '$count',
-            textAlign: TextAlign.right,
-            style: LockrText.mono(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: LockrColors.textSecondary,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DarkMetallicCircleIcon extends StatelessWidget {
-  const _DarkMetallicCircleIcon({required this.icon});
-
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF33333D), Color(0xFF16161C)],
-        ),
-        border: Border.all(
-          color: LockrColors.pureWhite.withValues(alpha: 0.14),
-        ),
-      ),
-      child: Icon(icon, size: 18, color: LockrColors.pureWhite),
-    );
-  }
-}
-
-/// Semicircular glowing white arc gauge with luminous knob (Flux Node Utilization).
-class _GlowingSemiArcPainter extends CustomPainter {
-  _GlowingSemiArcPainter({required this.progress});
-
-  final double progress;
+  final int score;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * 0.92);
-    final radius = math.min(size.width * 0.44, size.height * 0.82);
-    final rect = Rect.fromCircle(center: center, radius: radius);
-
-    final trackPaint = Paint()
-      ..color = const Color(0xFF282832)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-
-    final glowPaint = Paint()
-      ..color = LockrColors.pureWhite.withValues(alpha: 0.25)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 8
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6)
-      ..strokeCap = StrokeCap.round;
-
-    final activePaint = Paint()
-      ..color = LockrColors.pureWhite
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.0
-      ..strokeCap = StrokeCap.round;
-
-    const startAngle = math.pi;
-    const totalSweep = math.pi;
-    canvas.drawArc(rect, startAngle, totalSweep, false, trackPaint);
-
-    final sweep = totalSweep * progress.clamp(0.0, 1.0);
-    if (sweep > 0) {
-      canvas.drawArc(rect, startAngle, sweep, false, glowPaint);
-      canvas.drawArc(rect, startAngle, sweep, false, activePaint);
+    final base = (score / 100.0).clamp(0.15, 0.95);
+    final raw = [
+      base * 0.55,
+      base * 0.72,
+      base * 0.60,
+      base * 0.84,
+      base * 0.76,
+      base,
+    ];
+    final pts = <Offset>[];
+    for (var i = 0; i < raw.length; i++) {
+      final x = (i / (raw.length - 1)) * size.width;
+      final y = size.height - 8 - (raw[i] * (size.height - 16));
+      pts.add(Offset(x, y));
     }
-
-    // Glowing orb knob at arc tip
-    final angle = startAngle + sweep;
-    final knobCenter = Offset(
-      center.dx + radius * math.cos(angle),
-      center.dy + radius * math.sin(angle),
-    );
-    canvas.drawCircle(
-      knobCenter,
-      8,
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 0; i < pts.length - 1; i++) {
+      final midX = (pts[i].dx + pts[i + 1].dx) / 2;
+      path.cubicTo(midX, pts[i].dy, midX, pts[i + 1].dy, pts[i + 1].dx, pts[i + 1].dy);
+    }
+    canvas.drawPath(
+      path,
       Paint()
-        ..color = LockrColors.pureWhite.withValues(alpha: 0.35)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
-    );
-    canvas.drawCircle(
-      knobCenter,
-      4.5,
-      Paint()..color = LockrColors.pureWhite,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _GlowingSemiArcPainter oldDelegate) =>
-      oldDelegate.progress != progress;
-}
-
-/// Mini circular counter ring painter.
-class _MiniCirclePainter extends CustomPainter {
-  _MiniCirclePainter({required this.progress, required this.color});
-
-  final double progress;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width / 2) - 2;
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = const Color(0xFF282832)
+        ..color = LockrColors.orange.withValues(alpha: 0.35)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2,
+        ..strokeWidth = 6
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
-    if (progress > 0) {
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        -math.pi / 2,
-        2 * math.pi * progress,
-        false,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = 2.2,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _MiniCirclePainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.color != color;
-}
-
-/// Smooth glowing white Bezier wave chart (Flux Node Count style).
-class _FluxWaveChartPainter extends CustomPainter {
-  _FluxWaveChartPainter({required this.counts});
-
-  final List<int> counts;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (counts.length < 2) return;
-    final maxVal = counts.reduce(math.max);
-    final normMax = maxVal == 0 ? 1.0 : maxVal.toDouble();
-
-    final points = <Offset>[];
-    for (var i = 0; i < counts.length; i++) {
-      final x = (i / (counts.length - 1)) * size.width;
-      final normalized = counts[i] / normMax;
-      final y = size.height - 14 - (normalized * (size.height - 36));
-      points.add(Offset(x, y));
-    }
-
-    final linePath = Path()..moveTo(points.first.dx, points.first.dy);
-    for (var i = 0; i < points.length - 1; i++) {
-      final p0 = points[i];
-      final p1 = points[i + 1];
-      final midX = (p0.dx + p1.dx) / 2;
-      linePath.cubicTo(midX, p0.dy, midX, p1.dy, p1.dx, p1.dy);
-    }
-
-    // Soft white gradient fill underneath the wave
-    final fillPath = Path.from(linePath)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
     canvas.drawPath(
-      fillPath,
+      path,
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            LockrColors.pureWhite.withValues(alpha: 0.14),
-            LockrColors.pureWhite.withValues(alpha: 0.0),
-          ],
-        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
-    );
-
-    canvas.drawPath(
-      linePath,
-      Paint()
-        ..color = LockrColors.pureWhite
+        ..color = LockrColors.orangeLight
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0
         ..strokeCap = StrokeCap.round,
     );
-
-    // Active dot + vertical drop line on today (last point)
-    final activePt = points.last;
-    canvas.drawLine(
-      activePt,
-      Offset(activePt.dx, size.height),
-      Paint()
-        ..color = LockrColors.pureWhite.withValues(alpha: 0.35)
-        ..strokeWidth = 1.2,
-    );
-    canvas.drawCircle(
-      activePt,
-      7,
-      Paint()
-        ..color = LockrColors.pureWhite.withValues(alpha: 0.3)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-    );
-    canvas.drawCircle(activePt, 4, Paint()..color = LockrColors.pureWhite);
+    canvas.drawCircle(pts.last, 3.5, Paint()..color = LockrColors.orangePeach);
   }
 
   @override
-  bool shouldRepaint(covariant _FluxWaveChartPainter oldDelegate) =>
-      oldDelegate.counts != counts;
+  bool shouldRepaint(covariant _OrangeMiniSparklinePainter oldDelegate) =>
+      oldDelegate.score != score;
 }
 
-/// Concentric dark bezel circular dial with glowing white sweep arc (Flux Resources style).
-class _FluxBezelDialPainter extends CustomPainter {
-  _FluxBezelDialPainter({required this.progress});
+class _OrangeDonutPainter extends CustomPainter {
+  _OrangeDonutPainter({required this.counts, required this.colors});
 
-  final double progress;
+  final List<int> counts;
+  final List<Color> colors;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final outerR = (size.width / 2) - 4;
-    final innerR = outerR - 18;
+    final radius = (size.width / 2) - 9;
+    final rect = Rect.fromCircle(center: center, radius: radius);
 
-    // Outer subtle bezel fill
-    canvas.drawCircle(
-      center,
-      outerR,
-      Paint()..color = const Color(0xFF0E0E13),
-    );
-    canvas.drawCircle(
-      center,
-      outerR,
-      Paint()
-        ..color = const Color(0xFF23232C)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-
-    // Subtle radial tick marks around outer bezel
-    final tickPaint = Paint()
-      ..color = LockrColors.pureWhite.withValues(alpha: 0.08)
-      ..strokeWidth = 1;
-    for (var i = 0; i < 48; i++) {
-      final a = (i / 48) * 2 * math.pi;
-      final p1 = Offset(
-        center.dx + (outerR - 2) * math.cos(a),
-        center.dy + (outerR - 2) * math.sin(a),
+    final total = counts.fold<int>(0, (a, b) => a + b);
+    if (total == 0) {
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..color = LockrColors.border
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 14,
       );
-      final p2 = Offset(
-        center.dx + (outerR - 8) * math.cos(a),
-        center.dy + (outerR - 8) * math.sin(a),
-      );
-      canvas.drawLine(p1, p2, tickPaint);
+      return;
     }
 
-    // Inner track ring
-    canvas.drawCircle(
-      center,
-      innerR,
-      Paint()
-        ..color = const Color(0xFF262630)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4,
-    );
-
-    // Glowing white sweep arc
-    final sweep = 2 * math.pi * progress.clamp(0.0, 1.0);
-    if (sweep > 0) {
-      final arcRect = Rect.fromCircle(center: center, radius: innerR);
+    var start = -math.pi / 2;
+    const gap = 0.06;
+    for (var i = 0; i < counts.length; i++) {
+      final sweep = ((counts[i] / total) * 2 * math.pi) - gap;
+      if (sweep <= 0) continue;
       canvas.drawArc(
-        arcRect,
-        -math.pi / 2,
+        rect,
+        start,
         sweep,
         false,
         Paint()
-          ..color = LockrColors.pureWhite.withValues(alpha: 0.3)
+          ..color = colors[i % colors.length]
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 9
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6)
-          ..strokeCap = StrokeCap.round,
+          ..strokeWidth = 14
+          ..strokeCap = StrokeCap.butt,
       );
-      canvas.drawArc(
-        arcRect,
-        -math.pi / 2,
-        sweep,
-        false,
-        Paint()
-          ..color = LockrColors.pureWhite
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 4
-          ..strokeCap = StrokeCap.round,
-      );
+      start += sweep + gap;
     }
   }
 
   @override
-  bool shouldRepaint(covariant _FluxBezelDialPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+  bool shouldRepaint(covariant _OrangeDonutPainter oldDelegate) =>
+      oldDelegate.counts != counts;
 }
