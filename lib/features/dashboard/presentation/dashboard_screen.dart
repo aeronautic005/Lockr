@@ -1254,12 +1254,11 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                   ),
                   const SizedBox(height: 10),
 
-                  // 3 Individual Translucent Dark Glass Wallet Cards
+                  // 3 Individual Translucent Dark Glass Tier Cards
                   Row(
                     children: [
                       Expanded(
                         child: _MiniTierBox(
-                          badge: 'S',
                           label: 'Strong',
                           statusText: 'Safe',
                           count: widget.strongCount,
@@ -1269,7 +1268,6 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: _MiniTierBox(
-                          badge: 'F',
                           label: 'Fair',
                           statusText: 'Review',
                           count: widget.fairCount,
@@ -1279,7 +1277,6 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: _MiniTierBox(
-                          badge: 'W',
                           label: 'Weak',
                           statusText: widget.weakCount > 0 ? 'Fix' : 'Clear',
                           count: widget.weakCount,
@@ -1347,14 +1344,12 @@ class _DarkMiniActionBtn extends StatelessWidget {
 
 class _MiniTierBox extends StatelessWidget {
   const _MiniTierBox({
-    required this.badge,
     required this.label,
     required this.statusText,
     required this.count,
     required this.dotColor,
   });
 
-  final String badge;
   final String label;
   final String statusText;
   final int count;
@@ -1376,30 +1371,12 @@ class _MiniTierBox extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 18,
-                height: 18,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: LockrColors.pureWhite.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  badge,
-                  style: LockrText.mono(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: LockrColors.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   label,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: LockrColors.pureWhite,
                   ),
