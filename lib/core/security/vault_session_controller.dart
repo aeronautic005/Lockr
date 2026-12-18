@@ -93,6 +93,9 @@ final vaultSessionProvider =
 /// Manages vault creation, Master Password / Biometric unlock, exponential
 /// backoff, auto-lock inactivity timer, and zeroing keys on lock.
 class VaultSessionController extends Notifier<VaultSessionState> {
+  // TODO(release): Re-enable auto-lock before final Phase 6 release build.
+  static const bool kAutoLockEnabled = false;
+
   Timer? _autoLockTimer;
   DateTime? _backgroundedAt;
   VaultKeys? _activeKeys;
@@ -380,7 +383,8 @@ class VaultSessionController extends Notifier<VaultSessionState> {
     }
   }
 
-  /// Locks the vault immediately, closes SQLCipher DB, wipes clipboard & keys from RAM.
+  /// Locks the vault immediately, transitions UI to locked state first so all
+  /// active Drift streams unmount cleanly, then closes SQLCipher DB & wipes RAM keys.
   Future<void> lockVault({String reason = 'MANUAL'}) async {
     _autoLockTimer?.cancel();
     _autoLockTimer = null;
@@ -400,10 +404,9 @@ class VaultSessionController extends Notifier<VaultSessionState> {
               : 'Vault locked manually',
         );
       } catch (_) {}
-      await db.close();
     }
-    keys?.wipe();
 
+    // Transition to locked state BEFORE closing DB so UI StreamBuilders unsubscribe first.
     state = state.copyWith(
       status: VaultStatus.locked,
       clearKeys: true,
@@ -411,17 +414,22 @@ class VaultSessionController extends Notifier<VaultSessionState> {
       isBusy: false,
       clearError: true,
     );
+
+    if (db != null) {
+      await db.close();
+    }
+    keys?.wipe();
   }
 
   /// Call on any pointer/keyboard interaction to keep the session alive.
   void recordUserActivity() {
-    if (state.status != VaultStatus.unlocked) return;
+    if (!kAutoLockEnabled || state.status != VaultStatus.unlocked) return;
     _resetAutoLockTimer();
   }
 
   /// Handles app minimize / backgrounding auto-lock rules.
   void handleLifecycleChange(AppLifecycleState lifecycleState) {
-    if (state.status != VaultStatus.unlocked) return;
+    if (!kAutoLockEnabled || state.status != VaultStatus.unlocked) return;
     final timeoutMinutes = state.header?.autoLockMinutes ?? 5;
 
     if (lifecycleState == AppLifecycleState.paused ||
@@ -540,6 +548,7 @@ class VaultSessionController extends Notifier<VaultSessionState> {
 
   void _resetAutoLockTimer() {
     _autoLockTimer?.cancel();
+    if (!kAutoLockEnabled) return;
     final minutes = state.header?.autoLockMinutes ?? 5;
     if (minutes <= 0) return;
     _autoLockTimer = Timer(Duration(minutes: minutes), () {
