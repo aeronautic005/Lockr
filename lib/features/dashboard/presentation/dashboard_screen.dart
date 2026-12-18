@@ -1671,13 +1671,13 @@ class _FinovoActivityCapsuleChartState
     final selChanges = widget.changeCounts[activeIdx];
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: _finovoCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Clean 2-Line Header (Title + Legend on Row 1, Big Metric + Selected Breakdown on Row 2)
+          // Crisp 2-Line Header matching Accounts by Category balance
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1703,8 +1703,7 @@ class _FinovoActivityCapsuleChartState
               ),
               const SizedBox(height: 10),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
                     '${widget.totalEvents}',
@@ -1716,42 +1715,84 @@ class _FinovoActivityCapsuleChartState
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
+                  const Text(
                     'events · 7d',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: LockrColors.textMuted,
+                      color: LockrColors.textSecondary,
                     ),
                   ),
                   const Spacer(),
+                  // Clean color-coded day pill (no cryptic abbreviations)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
+                      horizontal: 10,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: LockrColors.surfaceSubtle,
+                      color: LockrColors.surfaceElevated,
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(color: LockrColors.border),
                     ),
-                    child: Text(
-                      '$selLabel · $selChanges chg · $selUnlocks unl',
-                      style: LockrText.mono(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: LockrColors.textPrimary,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          selLabel,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: LockrColors.pureWhite,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            color: LockrColors.orange,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$selChanges',
+                          style: LockrText.mono(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: LockrColors.pureWhite,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            color: LockrColors.pureWhite,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$selUnlocks',
+                          style: LockrText.mono(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: LockrColors.pureWhite,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
 
-          // Full-Height 7-Day Stacked Capsule Chart with Y-Axis Ticks
+          // Full-Height 7-Day Stacked Capsule Chart with Accurate Y-Axis Scale
           SizedBox(
-            height: 168,
+            height: 172,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1811,7 +1852,7 @@ class _FinovoActivityCapsuleChartState
                           final unlocks = widget.unlockCounts[i];
                           final changes = widget.changeCounts[i];
                           final total = unlocks + changes;
-                          const maxBarSpace = 116.0;
+                          const maxBarSpace = 138.0;
 
                           double changeH = 0;
                           double unlockH = 0;
