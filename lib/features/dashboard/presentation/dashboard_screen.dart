@@ -759,8 +759,8 @@ BoxDecoration _finovoCard() => BoxDecoration(
       border: Border.all(color: LockrColors.border),
     );
 
-/// ROW 1 LEFT: Finovo "Total balance" card with ambient warm orange top-right glow.
-class _FinovoScoreHeroCard extends StatelessWidget {
+/// ROW 1 LEFT: Exact 1-to-1 match to Finovo's "Total balance" hero card.
+class _FinovoScoreHeroCard extends StatefulWidget {
   const _FinovoScoreHeroCard({
     required this.score,
     required this.totalAccounts,
@@ -782,211 +782,407 @@ class _FinovoScoreHeroCard extends StatelessWidget {
   final VoidCallback onAuditWeak;
 
   @override
+  State<_FinovoScoreHeroCard> createState() => _FinovoScoreHeroCardState();
+}
+
+class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
+  bool _hideScore = false;
+
+  @override
   Widget build(BuildContext context) {
+    final score = widget.score;
+    final totalAccounts = widget.totalAccounts;
     final badgeColor = score >= 75
         ? LockrColors.statusSafe
         : score >= 50
-            ? LockrColors.orangeLight
+            ? LockrColors.statusSafe
             : LockrColors.statusDanger;
     final badgeText = score >= 75
-        ? 'STRONG'
+        ? '↗ STRONG'
         : score >= 50
-            ? 'FAIR'
-            : 'AT RISK';
+            ? '↗ FAIR'
+            : '↘ AT RISK';
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
-          color: LockrColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: LockrColors.border),
-          gradient: RadialGradient(
-            center: const Alignment(0.85, -0.78),
-            radius: 1.0,
-            colors: [
-              LockrColors.orange.withValues(alpha: 0.18),
-              LockrColors.orangeDeep.withValues(alpha: 0.05),
-              LockrColors.surface,
-            ],
+          color: const Color(0xFF151210),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: LockrColors.pureWhite.withValues(alpha: 0.08),
           ),
         ),
-        padding: const EdgeInsets.all(22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Stack(
           children: [
-            // Top Score + Sparkline Row
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            // Smooth top-right warm sunset ambient wash (zero dark center ring!)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0.92, -0.95),
+                    radius: 1.35,
+                    colors: [
+                      const Color(0xFFFF8844).withValues(alpha: 0.42),
+                      const Color(0xFFC44D18).withValues(alpha: 0.22),
+                      const Color(0xFF4A200E).withValues(alpha: 0.12),
+                      Colors.transparent,
+                    ],
+                    stops: const [0.0, 0.32, 0.62, 1.0],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Top Row: "Security Score 👁" + "VAULT ⌄" pill
+                  Row(
                     children: [
                       const Text(
-                        'Security Score',
+                        'Security score',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           color: LockrColors.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            totalAccounts == 0 ? '—' : '$score',
-                            style: LockrText.mono(
-                              fontSize: 40,
-                              fontWeight: FontWeight.w700,
-                              color: LockrColors.pureWhite,
-                              height: 1.0,
-                            ),
+                      const SizedBox(width: 6),
+                      InkWell(
+                        onTap: () => setState(() => _hideScore = !_hideScore),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: Icon(
+                            _hideScore
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 15,
+                            color: LockrColors.textSecondary,
                           ),
-                          Text(
-                            ' / 100',
-                            style: LockrText.mono(
-                              fontSize: 18,
-                              color: LockrColors.textSecondary,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: badgeColor.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            child: Text(
-                              badgeText,
-                              style: LockrText.mono(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: badgeColor,
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(5, 4, 10, 4),
+                        decoration: BoxDecoration(
+                          color: LockrColors.pureWhite.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: LockrColors.pureWhite.withValues(alpha: 0.1),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 20,
+                              height: 20,
+                              decoration: const BoxDecoration(
+                                gradient: LockrColors.orangeGradient,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.shield_outlined,
+                                size: 11,
+                                color: LockrColors.warmStoneDark,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '$totalAccounts encrypted logins',
-                            style: const TextStyle(
-                              fontSize: 12,
+                            const SizedBox(width: 6),
+                            const Text(
+                              'VAULT',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: LockrColors.pureWhite,
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 14,
                               color: LockrColors.textSecondary,
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                ),
-                SizedBox(
-                  width: 112,
-                  height: 62,
-                  child: CustomPaint(
-                    painter: _OrangeMiniSparklinePainter(score: score),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+                  const SizedBox(height: 10),
 
-            // Action Buttons (Orange Primary + Dark Pills)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                InkWell(
-                  onTap: onAddAccount,
-                  borderRadius: BorderRadius.circular(9),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LockrColors.orangeButtonGradient,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.add_rounded,
-                          size: 16,
-                          color: LockrColors.warmStoneDark,
+                  // Middle Row: Giant Score + Upward Area-Fill Orange Sparkline
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  _hideScore
+                                      ? '••'
+                                      : (totalAccounts == 0 ? '—' : '$score'),
+                                  style: const TextStyle(
+                                    fontSize: 44,
+                                    fontWeight: FontWeight.w700,
+                                    color: LockrColors.pureWhite,
+                                    letterSpacing: -1.2,
+                                    height: 1.0,
+                                  ),
+                                ),
+                                Text(
+                                  _hideScore ? '' : '.0',
+                                  style: TextStyle(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w600,
+                                    color: LockrColors.pureWhite
+                                        .withValues(alpha: 0.45),
+                                    height: 1.0,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  '/ 100',
+                                  style: LockrText.mono(
+                                    fontSize: 13,
+                                    color: LockrColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: badgeColor.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    badgeText,
+                                    style: LockrText.mono(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: badgeColor,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    '$totalAccounts encrypted accounts protected',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: LockrColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                        SizedBox(width: 5),
-                        Text(
-                          'Add Account',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: LockrColors.warmStoneDark,
+                      ),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 148,
+                        height: 68,
+                        child: CustomPaint(
+                          painter: _OrangeMiniSparklinePainter(score: score),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+
+                  // 4-Button Action Row (Transfer / Request / Top up / ••• rhythm)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      InkWell(
+                        onTap: widget.onAddAccount,
+                        borderRadius: BorderRadius.circular(11),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Color(0xFFFFA566),
+                                Color(0xFFFF6826),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(11),
+                            boxShadow: [
+                              BoxShadow(
+                                color:
+                                    LockrColors.orange.withValues(alpha: 0.35),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.north_east_rounded,
+                                size: 15,
+                                color: LockrColors.warmStoneDark,
+                              ),
+                              SizedBox(width: 6),
+                              Text(
+                                'Add Account',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: LockrColors.warmStoneDark,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      _DarkMiniActionBtn(
+                        icon: Icons.auto_awesome_outlined,
+                        label: 'Generate',
+                        onTap: widget.onGenerate,
+                      ),
+                      _DarkMiniActionBtn(
+                        icon: Icons.shield_outlined,
+                        label: 'Audit',
+                        onTap: widget.onAuditWeak,
+                      ),
+                      InkWell(
+                        onTap: widget.onAddAccount,
+                        borderRadius: BorderRadius.circular(11),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: LockrColors.pureWhite.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color:
+                                  LockrColors.pureWhite.withValues(alpha: 0.09),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.more_horiz_rounded,
+                            size: 18,
+                            color: LockrColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                _DarkMiniActionBtn(
-                  icon: Icons.auto_awesome_outlined,
-                  label: 'Generate',
-                  onTap: onGenerate,
-                ),
-                _DarkMiniActionBtn(
-                  icon: Icons.shield_outlined,
-                  label: 'Audit',
-                  onTap: onAuditWeak,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+                  const SizedBox(height: 18),
 
-            // Unified Clean Tier Tray (replaces 3 separate bordered boxes)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: BoxDecoration(
-                color: LockrColors.canvas.withValues(alpha: 0.58),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: LockrColors.border),
-              ),
-              child: IntrinsicHeight(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _MiniTierBox(
-                        label: 'STRONG',
-                        count: strongCount,
-                        dotColor: LockrColors.statusSafe,
+                  // Sub-header: "Vault Tiers [3]" ... "View all ›"
+                  Row(
+                    children: [
+                      const Text(
+                        'Vault Tiers',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: LockrColors.pureWhite,
+                        ),
                       ),
-                    ),
-                    const VerticalDivider(width: 20, color: LockrColors.border),
-                    Expanded(
-                      child: _MiniTierBox(
-                        label: 'FAIR',
-                        count: fairCount,
-                        dotColor: LockrColors.orangeLight,
+                      const SizedBox(width: 7),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: LockrColors.pureWhite.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '3',
+                          style: LockrText.mono(
+                            fontSize: 10,
+                            color: LockrColors.textSecondary,
+                          ),
+                        ),
                       ),
-                    ),
-                    const VerticalDivider(width: 20, color: LockrColors.border),
-                    Expanded(
-                      child: _MiniTierBox(
-                        label: 'WEAK',
-                        count: weakCount,
-                        dotColor: LockrColors.statusDanger,
+                      const Spacer(),
+                      InkWell(
+                        onTap: widget.onAddAccount,
+                        borderRadius: BorderRadius.circular(6),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            'View all ›',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: LockrColors.orangeLight,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  // 3 Individual Translucent Dark Glass Wallet Cards
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _MiniTierBox(
+                          badge: 'S',
+                          label: 'Strong',
+                          statusText: 'Safe',
+                          count: widget.strongCount,
+                          dotColor: LockrColors.statusSafe,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _MiniTierBox(
+                          badge: 'F',
+                          label: 'Fair',
+                          statusText: 'Review',
+                          count: widget.fairCount,
+                          dotColor: LockrColors.orangeLight,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _MiniTierBox(
+                          badge: 'W',
+                          label: 'Weak',
+                          statusText: widget.weakCount > 0 ? 'Fix' : 'Clear',
+                          count: widget.weakCount,
+                          dotColor: widget.weakCount > 0
+                              ? LockrColors.statusDanger
+                              : LockrColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
@@ -1011,13 +1207,15 @@ class _DarkMiniActionBtn extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(11),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: LockrColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: LockrColors.borderStrong),
+          color: LockrColors.pureWhite.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(
+            color: LockrColors.pureWhite.withValues(alpha: 0.09),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1041,50 +1239,93 @@ class _DarkMiniActionBtn extends StatelessWidget {
 
 class _MiniTierBox extends StatelessWidget {
   const _MiniTierBox({
+    required this.badge,
     required this.label,
+    required this.statusText,
     required this.count,
     required this.dotColor,
   });
 
+  final String badge;
   final String label;
+  final String statusText;
   final int count;
   final Color dotColor;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: dotColor,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: LockrText.mono(
-                fontSize: 9.5,
-                color: LockrColors.textSecondary,
-              ),
-            ),
-          ],
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: LockrColors.pureWhite.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: LockrColors.pureWhite.withValues(alpha: 0.07),
         ),
-        const SizedBox(height: 5),
-        Text(
-          '$count',
-          style: LockrText.mono(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: LockrColors.pureWhite,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 18,
+                height: 18,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: LockrColors.pureWhite.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  badge,
+                  style: LockrText.mono(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: LockrColors.textPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: LockrColors.pureWhite,
+                  ),
+                ),
+              ),
+              Container(
+                width: 5,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                statusText,
+                style: TextStyle(
+                  fontSize: 10,
+                  color: dotColor,
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 10),
+          Text(
+            '$count ${count == 1 ? 'account' : 'accounts'}',
+            style: LockrText.mono(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: LockrColors.pureWhite,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -2575,43 +2816,83 @@ class _OrangeMiniSparklinePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final base = (score / 100.0).clamp(0.15, 0.95);
+    final peak = (score / 100.0).clamp(0.35, 0.96);
     final raw = [
-      base * 0.55,
-      base * 0.72,
-      base * 0.60,
-      base * 0.84,
-      base * 0.76,
-      base,
+      peak * 0.14,
+      peak * 0.28,
+      peak * 0.20,
+      peak * 0.42,
+      peak * 0.34,
+      peak * 0.62,
+      peak * 0.54,
+      peak * 0.80,
+      peak * 0.72,
+      peak,
     ];
     final pts = <Offset>[];
     for (var i = 0; i < raw.length; i++) {
-      final x = (i / (raw.length - 1)) * size.width;
-      final y = size.height - 8 - (raw[i] * (size.height - 16));
+      final x = (i / (raw.length - 1)) * (size.width - 6);
+      final y = size.height - 6 - (raw[i] * (size.height - 16));
       pts.add(Offset(x, y));
     }
-    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+
+    final linePath = Path()..moveTo(pts.first.dx, pts.first.dy);
     for (var i = 0; i < pts.length - 1; i++) {
       final midX = (pts[i].dx + pts[i + 1].dx) / 2;
-      path.cubicTo(midX, pts[i].dy, midX, pts[i + 1].dy, pts[i + 1].dx, pts[i + 1].dy);
+      linePath.cubicTo(
+        midX,
+        pts[i].dy,
+        midX,
+        pts[i + 1].dy,
+        pts[i + 1].dx,
+        pts[i + 1].dy,
+      );
     }
+
+    // Soft downward orange area fade underneath the sparkline (Finovo signature!)
+    final fillPath = Path.from(linePath)
+      ..lineTo(pts.last.dx, size.height)
+      ..lineTo(pts.first.dx, size.height)
+      ..close();
     canvas.drawPath(
-      path,
+      fillPath,
       Paint()
-        ..color = LockrColors.orange.withValues(alpha: 0.35)
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            LockrColors.orange.withValues(alpha: 0.28),
+            LockrColors.orange.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
+    );
+
+    canvas.drawPath(
+      linePath,
+      Paint()
+        ..color = LockrColors.orange.withValues(alpha: 0.4)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
+        ..strokeWidth = 5
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
     canvas.drawPath(
-      path,
+      linePath,
       Paint()
         ..color = LockrColors.orangeLight
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
+        ..strokeWidth = 1.8
         ..strokeCap = StrokeCap.round,
     );
-    canvas.drawCircle(pts.last, 3.5, Paint()..color = LockrColors.orangePeach);
+
+    // Bright glowing tip dot
+    canvas.drawCircle(
+      pts.last,
+      8,
+      Paint()
+        ..color = LockrColors.orange.withValues(alpha: 0.55)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    canvas.drawCircle(pts.last, 3.2, Paint()..color = LockrColors.pureWhite);
   }
 
   @override
