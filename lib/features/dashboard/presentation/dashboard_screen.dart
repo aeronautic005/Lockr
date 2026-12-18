@@ -1660,7 +1660,6 @@ class _FinovoActivityCapsuleChartState
     final selLabel = widget.dayLabels[activeIdx];
     final selUnlocks = widget.unlockCounts[activeIdx];
     final selChanges = widget.changeCounts[activeIdx];
-    final selTotal = selUnlocks + selChanges;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -1669,12 +1668,12 @@ class _FinovoActivityCapsuleChartState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Header Row
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // Clean 2-Line Header (Title + Legend on Row 1, Big Metric + Selected Breakdown on Row 2)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const Text(
                     'Vault Activity',
@@ -1684,111 +1683,66 @@ class _FinovoActivityCapsuleChartState
                       color: LockrColors.pureWhite,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Unlocks & changes · Last 7 days',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: LockrColors.textSecondary,
+                  const Spacer(),
+                  const _LegendDot(color: LockrColors.orange, label: 'Changes'),
+                  const SizedBox(width: 12),
+                  const _LegendDot(
+                    color: LockrColors.pureWhite,
+                    label: 'Unlocks',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    '${widget.totalEvents}',
+                    style: LockrText.mono(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
+                      color: LockrColors.pureWhite,
+                      height: 1.0,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'events · 7d',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: LockrColors.textMuted,
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: LockrColors.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: LockrColors.border),
+                    ),
+                    child: Text(
+                      '$selLabel · $selChanges chg · $selUnlocks unl',
+                      style: LockrText.mono(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: LockrColors.textPrimary,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: LockrColors.surfaceElevated,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: LockrColors.border),
-                ),
-                child: Text(
-                  '7 days',
-                  style: LockrText.mono(
-                    fontSize: 10,
-                    color: LockrColors.textPrimary,
-                  ),
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 10),
-
-          // Metric + Legend Row
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                '${widget.totalEvents}',
-                style: LockrText.mono(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: LockrColors.pureWhite,
-                  height: 1.0,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: LockrColors.statusSafe.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$selLabel: $selTotal',
-                  style: LockrText.mono(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: LockrColors.statusSafe,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              const _LegendDot(color: LockrColors.orange, label: 'Changes'),
-              const SizedBox(width: 12),
-              const _LegendDot(color: LockrColors.pureWhite, label: 'Unlocks'),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Selected Day Floating Summary Pill
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: LockrColors.surfaceSubtle,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: LockrColors.border),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '$selLabel breakdown',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: LockrColors.textSecondary,
-                  ),
-                ),
-                Text(
-                  '$selChanges changes · $selUnlocks unlocks',
-                  style: LockrText.mono(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: LockrColors.pureWhite,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 20),
 
           // Full-Height 7-Day Stacked Capsule Chart with Y-Axis Ticks
           SizedBox(
-            height: 152,
+            height: 168,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
