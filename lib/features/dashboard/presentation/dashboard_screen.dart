@@ -307,7 +307,7 @@ class _RedesignedDashboardBodyState
           ),
           const SizedBox(height: 18),
 
-          // 2. Asymmetric 3-Column Swiss Bento Grid (Desktop) / Stacked (Mobile)
+          // 2. Pixel-Aligned Architectural Bento Grid (Desktop) / Stacked (Mobile)
           LayoutBuilder(
             builder: (context, constraints) {
               final isDesktop = constraints.maxWidth >= 980;
@@ -322,14 +322,6 @@ class _RedesignedDashboardBodyState
                 checklistFactor: checklistRatio,
               );
 
-              final kpiQuad = _MicroKpiQuad(
-                totalAccounts: totalAccounts,
-                twoFaRatio: twoFaRatio,
-                completedChecklist: completedChecklist,
-                totalChecklist: totalChecklist,
-                reusedCount: reusedCount,
-              );
-
               final histogramCard = _StrengthHistogramCard(
                 veryStrong: veryStrongCount,
                 strong: strongCount,
@@ -339,20 +331,25 @@ class _RedesignedDashboardBodyState
                     widget.onSelectAuditFilter(VaultAuditFilter.weak),
               );
 
-              final quickAccessCard = _QuickAccessVaultCard(
-                accounts: topQuick,
-                copiedId: _copiedCredId,
-                onCopy: _quickCopy,
-                onOpen: widget.onOpenCredential,
-                onAddFirst: () => context.go('/vault'),
-              );
-
               final auditMatrix = _AuditAlertMatrix(
                 weakCount: weakCount,
                 reusedCount: reusedCount,
                 agedCount: agedCount,
                 no2faCount: no2faCount,
+                stretchHeight: isDesktop,
                 onSelect: widget.onSelectAuditFilter,
+              );
+
+              final quickAccessCard = _QuickAccessVaultCard(
+                accounts: topQuick,
+                totalAccounts: totalAccounts,
+                twoFaPct: (twoFaRatio * 100).round(),
+                completedChecklist: completedChecklist,
+                totalChecklist: totalChecklist,
+                copiedId: _copiedCredId,
+                onCopy: _quickCopy,
+                onOpen: widget.onOpenCredential,
+                onAddFirst: () => context.go('/vault'),
               );
 
               final nextStepCard = _InteractiveNextStepCard(
@@ -372,48 +369,42 @@ class _RedesignedDashboardBodyState
               );
 
               if (isDesktop) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Left Column (4 cols): Slate Score Hero + 2x2 Micro-KPI Quad
-                    Expanded(
-                      flex: 4,
-                      child: Column(
+                    // Row 1 (Shared exact height, 5 : 4 : 3)
+                    IntrinsicHeight(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          scoreHero,
-                          const SizedBox(height: 12),
-                          kpiQuad,
+                          Expanded(flex: 5, child: scoreHero),
+                          const SizedBox(width: 12),
+                          Expanded(flex: 4, child: histogramCard),
+                          const SizedBox(width: 12),
+                          Expanded(flex: 3, child: auditMatrix),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(height: 12),
 
-                    // Center Column (5 cols): Histogram + Quick-Access Accounts
-                    Expanded(
-                      flex: 5,
-                      child: Column(
+                    // Row 2 (Shared exact height, 7 : 5)
+                    IntrinsicHeight(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          histogramCard,
-                          const SizedBox(height: 12),
-                          quickAccessCard,
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-
-                    // Right Column (3 cols): 2x2 Audit Matrix + Next Step + Warm Stone Tip
-                    Expanded(
-                      flex: 3,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          auditMatrix,
-                          const SizedBox(height: 12),
-                          nextStepCard,
-                          const SizedBox(height: 12),
-                          warmStoneTip,
+                          Expanded(flex: 7, child: quickAccessCard),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 5,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: nextStepCard),
+                                const SizedBox(height: 12),
+                                Expanded(child: warmStoneTip),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -425,28 +416,30 @@ class _RedesignedDashboardBodyState
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: scoreHero),
-                        const SizedBox(width: 12),
-                        Expanded(child: auditMatrix),
-                      ],
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: 6, child: scoreHero),
+                          const SizedBox(width: 12),
+                          Expanded(flex: 4, child: auditMatrix),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    kpiQuad,
                     const SizedBox(height: 12),
                     histogramCard,
                     const SizedBox(height: 12),
                     quickAccessCard,
                     const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: nextStepCard),
-                        const SizedBox(width: 12),
-                        Expanded(child: warmStoneTip),
-                      ],
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: nextStepCard),
+                          const SizedBox(width: 12),
+                          Expanded(child: warmStoneTip),
+                        ],
+                      ),
                     ),
                   ],
                 );
@@ -456,8 +449,6 @@ class _RedesignedDashboardBodyState
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   scoreHero,
-                  const SizedBox(height: 12),
-                  kpiQuad,
                   const SizedBox(height: 12),
                   auditMatrix,
                   const SizedBox(height: 12),
@@ -743,155 +734,6 @@ class _FactorMiniBar extends StatelessWidget {
   }
 }
 
-/// 2x2 Micro-KPI Bento Quad (Image 2 style: oversized monospace numerals + hairline underline).
-class _MicroKpiQuad extends StatelessWidget {
-  const _MicroKpiQuad({
-    required this.totalAccounts,
-    required this.twoFaRatio,
-    required this.completedChecklist,
-    required this.totalChecklist,
-    required this.reusedCount,
-  });
-
-  final int totalAccounts;
-  final double twoFaRatio;
-  final int completedChecklist;
-  final int totalChecklist;
-  final int reusedCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final checkRatio =
-        totalChecklist == 0 ? 0.0 : completedChecklist / totalChecklist;
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _MicroKpiTile(
-                label: 'ACCOUNTS',
-                value: totalAccounts.toString().padLeft(2, '0'),
-                subLabel: 'ACTIVE VAULT',
-                progress: totalAccounts > 0 ? 1.0 : 0.0,
-                barColor: LockrColors.pureWhite,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _MicroKpiTile(
-                label: '2FA COVERAGE',
-                value: '${(twoFaRatio * 100).round()}%',
-                subLabel: 'PROTECTED',
-                progress: twoFaRatio,
-                barColor: twoFaRatio >= 0.7
-                    ? LockrColors.statusSafe
-                    : LockrColors.statusWarning,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _MicroKpiTile(
-                label: 'HYGIENE',
-                value: '$completedChecklist/$totalChecklist',
-                subLabel: 'TASKS DONE',
-                progress: checkRatio,
-                barColor: LockrColors.slateBlue,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _MicroKpiTile(
-                label: 'REUSED',
-                value: reusedCount.toString().padLeft(2, '0'),
-                subLabel: reusedCount == 0 ? 'ALL UNIQUE' : 'DUPLICATES',
-                progress: totalAccounts == 0
-                    ? 0.0
-                    : (reusedCount == 0 ? 1.0 : reusedCount / totalAccounts),
-                barColor: reusedCount == 0
-                    ? LockrColors.statusSafe
-                    : LockrColors.statusDanger,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _MicroKpiTile extends StatelessWidget {
-  const _MicroKpiTile({
-    required this.label,
-    required this.value,
-    required this.subLabel,
-    required this.progress,
-    required this.barColor,
-  });
-
-  final String label;
-  final String value;
-  final String subLabel;
-  final double progress;
-  final Color barColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: LockrColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: LockrColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: LockrText.mono(
-              fontSize: 9.5,
-              color: LockrColors.textMuted,
-              letterSpacing: 1.0,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: LockrText.mono(
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
-              color: LockrColors.pureWhite,
-              height: 1.05,
-            ),
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              minHeight: 3,
-              backgroundColor: LockrColors.border,
-              color: barColor,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subLabel,
-            style: LockrText.mono(
-              fontSize: 9,
-              color: LockrColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Editorial Vertical Strength Histogram + Segmented Health Proportion Bar.
 class _StrengthHistogramCard extends StatelessWidget {
   const _StrengthHistogramCard({
@@ -922,6 +764,7 @@ class _StrengthHistogramCard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
@@ -1135,10 +978,14 @@ class _HistogramBar extends StatelessWidget {
   }
 }
 
-/// Quick-Access Pinned & Recent Accounts Card with 1-Click Copy right on Home.
+/// Quick-Access Pinned & Recent Accounts Card with 1-Click Copy & inline KPI strip.
 class _QuickAccessVaultCard extends StatelessWidget {
   const _QuickAccessVaultCard({
     required this.accounts,
+    required this.totalAccounts,
+    required this.twoFaPct,
+    required this.completedChecklist,
+    required this.totalChecklist,
     required this.copiedId,
     required this.onCopy,
     required this.onOpen,
@@ -1146,6 +993,10 @@ class _QuickAccessVaultCard extends StatelessWidget {
   });
 
   final List<Credential> accounts;
+  final int totalAccounts;
+  final int twoFaPct;
+  final int completedChecklist;
+  final int totalChecklist;
   final String? copiedId;
   final ValueChanged<Credential> onCopy;
   final ValueChanged<String> onOpen;
@@ -1163,7 +1014,11 @@ class _QuickAccessVaultCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 'QUICK ACCESS · PINNED & RECENT',
@@ -1173,17 +1028,24 @@ class _QuickAccessVaultCard extends StatelessWidget {
                   letterSpacing: 1.1,
                 ),
               ),
-              const Spacer(),
-              Text(
-                '1-CLICK COPY',
-                style: LockrText.mono(
-                  fontSize: 9.5,
-                  color: LockrColors.textMuted,
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _MiniStatPill(
+                    label: 'ACCOUNTS',
+                    value: totalAccounts.toString().padLeft(2, '0'),
+                  ),
+                  _MiniStatPill(label: '2FA', value: '$twoFaPct%'),
+                  _MiniStatPill(
+                    label: 'HYGIENE',
+                    value: '$completedChecklist/$totalChecklist',
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           if (accounts.isEmpty)
             Container(
               padding: const EdgeInsets.all(18),
@@ -1350,7 +1212,7 @@ class _QuickAccessVaultCard extends StatelessWidget {
   }
 }
 
-/// 2x2 Tactile Vulnerability Audit Matrix (replaces sparse vertical rows).
+/// 2x2 Tactile Vulnerability Audit Matrix (stretches cleanly to match Row 1 height).
 class _AuditAlertMatrix extends StatelessWidget {
   const _AuditAlertMatrix({
     required this.weakCount,
@@ -1358,6 +1220,7 @@ class _AuditAlertMatrix extends StatelessWidget {
     required this.agedCount,
     required this.no2faCount,
     required this.onSelect,
+    this.stretchHeight = false,
   });
 
   final int weakCount;
@@ -1365,55 +1228,108 @@ class _AuditAlertMatrix extends StatelessWidget {
   final int agedCount;
   final int no2faCount;
   final ValueChanged<VaultAuditFilter> onSelect;
+  final bool stretchHeight;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final topRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _AuditCell(
-                label: 'WEAK',
-                count: weakCount,
-                alertColor: LockrColors.statusDanger,
-                onTap: () => onSelect(VaultAuditFilter.weak),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _AuditCell(
-                label: 'REUSED',
-                count: reusedCount,
-                alertColor: LockrColors.statusDanger,
-                onTap: () => onSelect(VaultAuditFilter.reused),
-              ),
-            ),
-          ],
+        Expanded(
+          child: _AuditCell(
+            label: 'WEAK',
+            count: weakCount,
+            alertColor: LockrColors.statusDanger,
+            onTap: () => onSelect(VaultAuditFilter.weak),
+          ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _AuditCell(
-                label: 'AGED 6M+',
-                count: agedCount,
-                alertColor: LockrColors.statusWarning,
-                onTap: () => onSelect(VaultAuditFilter.aged),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _AuditCell(
-                label: 'NO 2FA',
-                count: no2faCount,
-                alertColor: LockrColors.statusWarning,
-                onTap: () => onSelect(VaultAuditFilter.missing2fa),
-              ),
-            ),
-          ],
+        const SizedBox(width: 10),
+        Expanded(
+          child: _AuditCell(
+            label: 'REUSED',
+            count: reusedCount,
+            alertColor: LockrColors.statusDanger,
+            onTap: () => onSelect(VaultAuditFilter.reused),
+          ),
         ),
       ],
+    );
+
+    final bottomRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: _AuditCell(
+            label: 'AGED 6M+',
+            count: agedCount,
+            alertColor: LockrColors.statusWarning,
+            onTap: () => onSelect(VaultAuditFilter.aged),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _AuditCell(
+            label: 'NO 2FA',
+            count: no2faCount,
+            alertColor: LockrColors.statusWarning,
+            onTap: () => onSelect(VaultAuditFilter.missing2fa),
+          ),
+        ),
+      ],
+    );
+
+    if (stretchHeight) {
+      return Column(
+        children: [
+          Expanded(child: topRow),
+          const SizedBox(height: 10),
+          Expanded(child: bottomRow),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        IntrinsicHeight(child: topRow),
+        const SizedBox(height: 10),
+        IntrinsicHeight(child: bottomRow),
+      ],
+    );
+  }
+}
+
+class _MiniStatPill extends StatelessWidget {
+  const _MiniStatPill({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: LockrColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: LockrColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$label ',
+            style: LockrText.mono(fontSize: 9, color: LockrColors.textMuted),
+          ),
+          Text(
+            value,
+            style: LockrText.mono(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: LockrColors.pureWhite,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1451,6 +1367,7 @@ class _AuditCell extends StatelessWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1470,24 +1387,30 @@ class _AuditCell extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              '$count',
-              style: LockrText.mono(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: active ? LockrColors.pureWhite : LockrColors.textMuted,
-                height: 1.0,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: LockrText.mono(
-                fontSize: 9.5,
-                color: LockrColors.textSecondary,
-                letterSpacing: 0.7,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 10),
+                Text(
+                  '$count',
+                  style: LockrText.mono(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    color:
+                        active ? LockrColors.pureWhite : LockrColors.textMuted,
+                    height: 1.0,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  style: LockrText.mono(
+                    fontSize: 9.5,
+                    color: LockrColors.textSecondary,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -1523,50 +1446,56 @@ class _InteractiveNextStepCard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Row(
+                children: [
+                  Text(
+                    'NEXT HYGIENE STEP',
+                    style: LockrText.mono(
+                      fontSize: 10,
+                      color: LockrColors.slateBlue,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '$completed/$total',
+                    style: LockrText.mono(
+                      fontSize: 10,
+                      color: LockrColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               Text(
-                'NEXT HYGIENE STEP',
-                style: LockrText.mono(
-                  fontSize: 10,
-                  color: LockrColors.slateBlue,
+                nextTask?.title ?? 'All security tasks completed!',
+                style: const TextStyle(
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w600,
-                  letterSpacing: 1.0,
+                  height: 1.3,
                 ),
               ),
-              const Spacer(),
-              Text(
-                '$completed/$total',
-                style: LockrText.mono(
-                  fontSize: 10,
-                  color: LockrColors.textMuted,
+              if (nextTask?.description != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  nextTask!.description!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: LockrColors.textSecondary,
+                    height: 1.4,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            nextTask?.title ?? 'All security tasks completed!',
-            style: const TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-              height: 1.3,
-            ),
-          ),
-          if (nextTask?.description != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              nextTask!.description!,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                color: LockrColors.textSecondary,
-                height: 1.4,
-              ),
-            ),
-          ],
           const SizedBox(height: 14),
           Row(
             children: [
@@ -1630,6 +1559,7 @@ class _CompactWarmStoneTip extends StatelessWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(
               children: [
@@ -1660,29 +1590,34 @@ class _CompactWarmStoneTip extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              tip?.title ?? 'Stay sharp online',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: LockrColors.warmStoneDark,
-                height: 1.25,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              tip?.summary ??
-                  'Explore curated guides on phishing, suspicious links, and 2FA.',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: LockrColors.warmStoneDark.withValues(alpha: 0.78),
-                height: 1.4,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 10),
+                Text(
+                  tip?.title ?? 'Stay sharp online',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: LockrColors.warmStoneDark,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  tip?.summary ??
+                      'Explore curated guides on phishing, suspicious links, and 2FA.',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: LockrColors.warmStoneDark.withValues(alpha: 0.78),
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
