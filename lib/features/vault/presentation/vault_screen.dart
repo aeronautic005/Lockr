@@ -663,8 +663,6 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                                           .selectCredential(c.id),
                                       onQuickCopy: (c) =>
                                           _quickCopyPassword(repo, c),
-                                      onAddNew: () =>
-                                          _openCreateDialog(repo, categories),
                                     ),
                                   ),
                                   const SizedBox(width: 16),
@@ -712,8 +710,6 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                                     .read(vaultFilterProvider.notifier)
                                     .selectCredential(c.id),
                                 onQuickCopy: (c) => _quickCopyPassword(repo, c),
-                                onAddNew: () =>
-                                    _openCreateDialog(repo, categories),
                               ),
                       ),
                     ],
@@ -738,7 +734,6 @@ class _VaultAccountsCard extends StatelessWidget {
     required this.onCycleSort,
     required this.onSelectCredential,
     required this.onQuickCopy,
-    required this.onAddNew,
   });
 
   final List<Credential> credentials;
@@ -749,7 +744,6 @@ class _VaultAccountsCard extends StatelessWidget {
   final VoidCallback onCycleSort;
   final ValueChanged<Credential> onSelectCredential;
   final ValueChanged<Credential> onQuickCopy;
-  final VoidCallback onAddNew;
 
   String get _sortLabel {
     switch (sortMode) {
@@ -1073,55 +1067,6 @@ class _VaultAccountsCard extends StatelessWidget {
                       );
                     },
                   ),
-          ),
-
-          // Grounded Bottom Action Footer
-          Divider(
-            height: 1,
-            color: LockrColors.border.withValues(alpha: 0.8),
-          ),
-          InkWell(
-            onTap: onAddNew,
-            borderRadius: const BorderRadius.vertical(
-              bottom: Radius.circular(14),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: LockrColors.orange.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    child: const Icon(
-                      Icons.add_rounded,
-                      size: 15,
-                      color: LockrColors.orangeLight,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Text(
-                    'Add new login',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: LockrColors.textPrimary,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    'Ctrl+K',
-                    style: LockrText.mono(
-                      fontSize: 10,
-                      color: LockrColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ],
       ),
