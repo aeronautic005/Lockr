@@ -1619,8 +1619,9 @@ class _DarkKpiCell extends StatelessWidget {
   }
 }
 
-/// ROW 1 RIGHT: Finovo "Total income" stacked orange & white capsule bar chart.
-class _FinovoActivityCapsuleChart extends StatelessWidget {
+/// ROW 1 RIGHT: Finovo "Total income" stacked orange & white capsule bar chart
+/// with Y-axis ticks, full-height bars, and interactive day tooltip.
+class _FinovoActivityCapsuleChart extends StatefulWidget {
   const _FinovoActivityCapsuleChart({
     required this.dayLabels,
     required this.unlockCounts,
@@ -1634,12 +1635,32 @@ class _FinovoActivityCapsuleChart extends StatelessWidget {
   final int totalEvents;
 
   @override
+  State<_FinovoActivityCapsuleChart> createState() =>
+      _FinovoActivityCapsuleChartState();
+}
+
+class _FinovoActivityCapsuleChartState
+    extends State<_FinovoActivityCapsuleChart> {
+  int? _selectedDayIndex;
+
+  @override
   Widget build(BuildContext context) {
+    final dayCount = widget.dayLabels.length;
+    final activeIdx = (_selectedDayIndex ?? (dayCount - 1)).clamp(0, dayCount - 1);
+
     var maxDay = 1;
-    for (var i = 0; i < dayLabels.length; i++) {
-      final sum = unlockCounts[i] + changeCounts[i];
+    for (var i = 0; i < dayCount; i++) {
+      final sum = widget.unlockCounts[i] + widget.changeCounts[i];
       if (sum > maxDay) maxDay = sum;
     }
+    // Round Y-axis top cleanly (at least 4, even number)
+    final yMax = maxDay < 4 ? 4 : (maxDay.isOdd ? maxDay + 1 : maxDay);
+    final yMid = yMax ~/ 2;
+
+    final selLabel = widget.dayLabels[activeIdx];
+    final selUnlocks = widget.unlockCounts[activeIdx];
+    final selChanges = widget.changeCounts[activeIdx];
+    final selTotal = selUnlocks + selChanges;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -1648,6 +1669,7 @@ class _FinovoActivityCapsuleChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // Header Row
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1657,148 +1679,275 @@ class _FinovoActivityCapsuleChart extends StatelessWidget {
                   const Text(
                     'Vault Activity',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: LockrColors.pureWhite,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(
-                        '$totalEvents',
-                        style: LockrText.mono(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: LockrColors.pureWhite,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: LockrColors.statusSafe.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          '7 DAYS',
-                          style: LockrText.mono(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            color: LockrColors.statusSafe,
-                          ),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Unlocks & changes · Last 7 days',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: LockrColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
               const Spacer(),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  _LegendDot(
-                    color: LockrColors.orange,
-                    label: 'Changes',
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: LockrColors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: LockrColors.border),
+                ),
+                child: Text(
+                  '7 days',
+                  style: LockrText.mono(
+                    fontSize: 10,
+                    color: LockrColors.textPrimary,
                   ),
-                  const SizedBox(height: 4),
-                  const _LegendDot(
-                    color: LockrColors.pureWhite,
-                    label: 'Unlocks',
-                  ),
-                ],
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
-          // 7-Day Stacked Capsule Bars with faint horizontal gridlines
-          SizedBox(
-            height: 126,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  bottom: 22,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: List.generate(
-                      3,
-                      (_) => Divider(
-                        height: 1,
-                        color: LockrColors.border.withValues(alpha: 0.6),
-                      ),
-                    ),
+          // Metric + Legend Row
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                '${widget.totalEvents}',
+                style: LockrText.mono(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  color: LockrColors.pureWhite,
+                  height: 1.0,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: LockrColors.statusSafe.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$selLabel: $selTotal',
+                  style: LockrText.mono(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: LockrColors.statusSafe,
                   ),
                 ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: List.generate(dayLabels.length, (i) {
-                    final isToday = i == dayLabels.length - 1;
-                    final unlocks = unlockCounts[i];
-                    final changes = changeCounts[i];
-                    final total = unlocks + changes;
-                    final topH = total == 0
-                        ? 12.0
-                        : ((changes / maxDay) * 46.0)
-                            .clamp(changes > 0 ? 10.0 : 0.0, 46.0);
-                    final botH = total == 0
-                        ? 14.0
-                        : ((unlocks / maxDay) * 46.0)
-                            .clamp(unlocks > 0 ? 12.0 : 0.0, 46.0);
+              ),
+              const Spacer(),
+              const _LegendDot(color: LockrColors.orange, label: 'Changes'),
+              const SizedBox(width: 12),
+              const _LegendDot(color: LockrColors.pureWhite, label: 'Unlocks'),
+            ],
+          ),
+          const SizedBox(height: 14),
 
-                    return Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          if (topH > 0)
-                            Container(
-                              width: 14,
-                              height: topH,
-                              decoration: BoxDecoration(
-                                gradient: isToday
-                                    ? LockrColors.orangeGradient
-                                    : null,
-                                color: isToday
-                                    ? null
-                                    : LockrColors.orange.withValues(
-                                        alpha: total == 0 ? 0.14 : 0.42,
-                                      ),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                            ),
-                          const SizedBox(height: 4),
-                          if (botH > 0)
-                            Container(
-                              width: 14,
-                              height: botH,
-                              decoration: BoxDecoration(
-                                color: isToday
-                                    ? LockrColors.pureWhite
-                                    : LockrColors.borderStrong.withValues(
-                                        alpha: total == 0 ? 0.45 : 0.9,
-                                      ),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                            ),
-                          const SizedBox(height: 8),
-                          Text(
-                            dayLabels[i],
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight:
-                                  isToday ? FontWeight.w700 : FontWeight.w400,
-                              color: isToday
-                                  ? LockrColors.pureWhite
-                                  : LockrColors.textMuted,
+          // Selected Day Floating Summary Pill
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: LockrColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: LockrColors.border),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '$selLabel breakdown',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: LockrColors.textSecondary,
+                  ),
+                ),
+                Text(
+                  '$selChanges changes · $selUnlocks unlocks',
+                  style: LockrText.mono(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: LockrColors.pureWhite,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Full-Height 7-Day Stacked Capsule Chart with Y-Axis Ticks
+          SizedBox(
+            height: 152,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Y-Axis Scale Column
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 24, right: 10),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '$yMax',
+                        style: LockrText.mono(
+                          fontSize: 10,
+                          color: LockrColors.textMuted,
+                        ),
+                      ),
+                      Text(
+                        '$yMid',
+                        style: LockrText.mono(
+                          fontSize: 10,
+                          color: LockrColors.textMuted,
+                        ),
+                      ),
+                      Text(
+                        '0',
+                        style: LockrText.mono(
+                          fontSize: 10,
+                          color: LockrColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Chart Grid + Interactive Capsule Columns
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        bottom: 24,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: List.generate(
+                            3,
+                            (_) => Divider(
+                              height: 1,
+                              color: LockrColors.border.withValues(alpha: 0.65),
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    );
-                  }),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: List.generate(dayCount, (i) {
+                          final isSelected = i == activeIdx;
+                          final unlocks = widget.unlockCounts[i];
+                          final changes = widget.changeCounts[i];
+                          final total = unlocks + changes;
+                          const maxBarSpace = 116.0;
+
+                          double changeH = 0;
+                          double unlockH = 0;
+                          if (total > 0) {
+                            final totalH =
+                                ((total / yMax) * maxBarSpace).clamp(18.0, maxBarSpace);
+                            if (changes > 0 && unlocks > 0) {
+                              changeH = ((changes / total) * (totalH - 4))
+                                  .clamp(10.0, totalH - 14.0);
+                              unlockH = (totalH - 4 - changeH).clamp(10.0, maxBarSpace);
+                            } else if (changes > 0) {
+                              changeH = totalH;
+                            } else {
+                              unlockH = totalH;
+                            }
+                          }
+
+                          return Expanded(
+                            child: InkWell(
+                              onTap: () =>
+                                  setState(() => _selectedDayIndex = i),
+                              borderRadius: BorderRadius.circular(8),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  if (total == 0)
+                                    Container(
+                                      width: 16,
+                                      height: 6,
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? LockrColors.orange
+                                                .withValues(alpha: 0.5)
+                                            : LockrColors.border,
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
+                                    )
+                                  else ...[
+                                    if (changeH > 0)
+                                      Container(
+                                        width: 18,
+                                        height: changeH,
+                                        decoration: BoxDecoration(
+                                          gradient: isSelected
+                                              ? LockrColors.orangeGradient
+                                              : null,
+                                          color: isSelected
+                                              ? null
+                                              : LockrColors.orange
+                                                  .withValues(alpha: 0.36),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                          boxShadow: isSelected
+                                              ? [
+                                                  BoxShadow(
+                                                    color: LockrColors.orange
+                                                        .withValues(alpha: 0.35),
+                                                    blurRadius: 10,
+                                                  ),
+                                                ]
+                                              : null,
+                                        ),
+                                      ),
+                                    if (changeH > 0 && unlockH > 0)
+                                      const SizedBox(height: 4),
+                                    if (unlockH > 0)
+                                      Container(
+                                        width: 18,
+                                        height: unlockH,
+                                        decoration: BoxDecoration(
+                                          color: isSelected
+                                              ? LockrColors.pureWhite
+                                              : LockrColors.borderStrong,
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                      ),
+                                  ],
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    widget.dayLabels[i],
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w400,
+                                      color: isSelected
+                                          ? LockrColors.pureWhite
+                                          : LockrColors.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
