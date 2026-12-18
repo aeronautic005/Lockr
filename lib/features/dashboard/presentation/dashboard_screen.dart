@@ -315,6 +315,7 @@ class _HierarchyDashboardBodyState
                 reusedCount: reusedCount,
                 agedCount: agedCount,
                 no2faCount: no2faCount,
+                isWide: isDesktop,
                 onSelectAudit: widget.onSelectAuditFilter,
               );
 
@@ -437,6 +438,7 @@ class _UnifiedSecurityHeroCard extends StatelessWidget {
     required this.reusedCount,
     required this.agedCount,
     required this.no2faCount,
+    required this.isWide,
     required this.onSelectAudit,
   });
 
@@ -449,6 +451,7 @@ class _UnifiedSecurityHeroCard extends StatelessWidget {
   final int reusedCount;
   final int agedCount;
   final int no2faCount;
+  final bool isWide;
   final ValueChanged<VaultAuditFilter> onSelectAudit;
 
   @override
@@ -521,9 +524,8 @@ class _UnifiedSecurityHeroCard extends StatelessWidget {
                   const SizedBox(height: 20),
 
                   // Middle: Giant Score + Ring (Left) | 4-Factor Breakdown (Right)
-                  LayoutBuilder(
-                    builder: (context, c) {
-                      final wide = c.maxWidth >= 460;
+                  Builder(
+                    builder: (context) {
                       final scoreCluster = Row(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.center,
@@ -551,36 +553,32 @@ class _UnifiedSecurityHeroCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 18),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.baseline,
-                                textBaseline: TextBaseline.alphabetic,
-                                children: [
-                                  Text(
-                                    score != null ? '$score%' : 'READY',
-                                    style: LockrText.mono(
-                                      fontSize: 30,
-                                      fontWeight: FontWeight.w700,
-                                      color: LockrColors.pureWhite,
-                                      height: 1.0,
-                                    ),
+                          Flexible(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  score != null ? '$score%' : 'READY',
+                                  style: LockrText.mono(
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w700,
+                                    color: LockrColors.pureWhite,
+                                    height: 1.0,
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                score == null
-                                    ? 'Add accounts to begin audit'
-                                    : 'Weighted vault health index',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: LockrColors.pureWhite
-                                      .withValues(alpha: 0.78),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 6),
+                                Text(
+                                  score == null
+                                      ? 'Add accounts to begin audit'
+                                      : 'Weighted vault health index',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: LockrColors.pureWhite
+                                        .withValues(alpha: 0.78),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       );
@@ -609,7 +607,7 @@ class _UnifiedSecurityHeroCard extends StatelessWidget {
                         ],
                       );
 
-                      if (wide) {
+                      if (isWide) {
                         return Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
@@ -1097,7 +1095,8 @@ class _QuickAccessVaultCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           if (accounts.isEmpty)
-            Expanded(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 36),
               child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
