@@ -627,7 +627,9 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                 totalAccounts: totalAccounts,
                 weakCount: weakCount,
                 twoFaPct: twoFaPct,
+                protected2faCount: totalAccounts - no2faCount,
                 reusedCount: reusedCount,
+                onTapAccounts: () => context.go('/vault'),
                 onTapWeak: () =>
                     widget.onSelectAuditFilter(VaultAuditFilter.weak),
                 onTapNo2fa: () =>
@@ -1415,13 +1417,16 @@ class _MiniTierBox extends StatelessWidget {
   }
 }
 
-/// ROW 1 CENTER: Finovo 2x2 KPI Quad with radiant sunset-orange top-left highlight tile.
+/// ROW 1 CENTER: Finovo 2x2 KPI Quad with matching icon badges, sculpted
+/// peach-to-orange hero tile, and 3-line metric stacks.
 class _FinovoKpiQuad extends StatelessWidget {
   const _FinovoKpiQuad({
     required this.totalAccounts,
     required this.weakCount,
     required this.twoFaPct,
+    required this.protected2faCount,
     required this.reusedCount,
+    required this.onTapAccounts,
     required this.onTapWeak,
     required this.onTapNo2fa,
     required this.onTapReused,
@@ -1430,7 +1435,9 @@ class _FinovoKpiQuad extends StatelessWidget {
   final int totalAccounts;
   final int weakCount;
   final int twoFaPct;
+  final int protected2faCount;
   final int reusedCount;
+  final VoidCallback onTapAccounts;
   final VoidCallback onTapWeak;
   final VoidCallback onTapNo2fa;
   final VoidCallback onTapReused;
@@ -1445,87 +1452,119 @@ class _FinovoKpiQuad extends StatelessWidget {
             children: [
               // Radiant Sunset-Orange Highlight Tile (Finovo "$950 Total earnings")
               Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    gradient: LockrColors.orangeGradient,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              color: LockrColors.warmStoneDark
-                                  .withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(7),
-                            ),
-                            child: const Icon(
-                              Icons.key_outlined,
-                              size: 14,
-                              color: LockrColors.warmStoneDark,
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: LockrColors.pureWhite
-                                  .withValues(alpha: 0.35),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              'ACTIVE',
-                              style: LockrText.mono(
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.w800,
+                child: InkWell(
+                  onTap: onTapAccounts,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFFFCBA0),
+                          Color(0xFFFF833B),
+                          Color(0xFFE84F16),
+                        ],
+                        stops: [0.0, 0.48, 1.0],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: LockrColors.orange.withValues(alpha: 0.22),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              width: 30,
+                              height: 30,
+                              decoration: BoxDecoration(
+                                color: LockrColors.warmStoneDark
+                                    .withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: const Icon(
+                                Icons.key_outlined,
+                                size: 15,
                                 color: LockrColors.warmStoneDark,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Accounts',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: LockrColors.warmStoneDark,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: LockrColors.pureWhite
+                                    .withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                'ACTIVE',
+                                style: LockrText.mono(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  color: LockrColors.warmStoneDark,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$totalAccounts',
-                            style: LockrText.mono(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800,
-                              color: LockrColors.warmStoneDark,
-                              height: 1.0,
+                          ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Total accounts',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: LockrColors.warmStoneDark
+                                    .withValues(alpha: 0.78),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                            const SizedBox(height: 3),
+                            Text(
+                              '$totalAccounts',
+                              style: LockrText.mono(
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                                color: LockrColors.warmStoneDark,
+                                height: 1.0,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Encrypted locally',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: LockrColors.warmStoneDark
+                                    .withValues(alpha: 0.72),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: _DarkKpiCell(
                   icon: Icons.warning_amber_rounded,
-                  label: 'Weak',
+                  label: 'Weak logins',
                   value: '$weakCount',
+                  subtitle: weakCount == 0 ? 'All strong' : 'Score under 50',
                   badge: weakCount > 0 ? 'FIX' : 'OK',
                   badgeColor: weakCount > 0
                       ? LockrColors.statusDanger
@@ -1536,7 +1575,7 @@ class _FinovoKpiQuad extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Expanded(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1544,8 +1583,9 @@ class _FinovoKpiQuad extends StatelessWidget {
               Expanded(
                 child: _DarkKpiCell(
                   icon: Icons.verified_user_outlined,
-                  label: '2FA Rate',
+                  label: '2FA coverage',
                   value: '$twoFaPct%',
+                  subtitle: '$protected2faCount of $totalAccounts protected',
                   badge: twoFaPct >= 75 ? 'GOOD' : 'LOW',
                   badgeColor: twoFaPct >= 75
                       ? LockrColors.statusSafe
@@ -1553,12 +1593,13 @@ class _FinovoKpiQuad extends StatelessWidget {
                   onTap: onTapNo2fa,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: _DarkKpiCell(
                   icon: Icons.content_copy_rounded,
                   label: 'Reused',
                   value: '$reusedCount',
+                  subtitle: reusedCount == 0 ? 'All unique' : 'Duplicates found',
                   badge: reusedCount == 0 ? 'SAFE' : 'RISK',
                   badgeColor: reusedCount == 0
                       ? LockrColors.statusSafe
@@ -1579,6 +1620,7 @@ class _DarkKpiCell extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    required this.subtitle,
     required this.badge,
     required this.badgeColor,
     required this.onTap,
@@ -1587,6 +1629,7 @@ class _DarkKpiCell extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
+  final String subtitle;
   final String badge;
   final Color badgeColor;
   final VoidCallback onTap;
@@ -1597,7 +1640,7 @@ class _DarkKpiCell extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: _finovoCard(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1606,20 +1649,29 @@ class _DarkKpiCell extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Icon(icon, size: 16, color: LockrColors.textSecondary),
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: LockrColors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: LockrColors.border),
+                  ),
+                  child: Icon(icon, size: 15, color: LockrColors.textPrimary),
+                ),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
+                    horizontal: 8,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: badgeColor.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(8),
+                    color: badgeColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     badge,
                     style: LockrText.mono(
-                      fontSize: 8.5,
+                      fontSize: 9,
                       fontWeight: FontWeight.w700,
                       color: badgeColor,
                     ),
@@ -1633,18 +1685,27 @@ class _DarkKpiCell extends StatelessWidget {
                 Text(
                   label,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: LockrColors.textSecondary,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   value,
                   style: LockrText.mono(
-                    fontSize: 24,
+                    fontSize: 28,
                     fontWeight: FontWeight.w700,
                     color: LockrColors.pureWhite,
-                    height: 1.05,
+                    height: 1.0,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: LockrColors.textMuted,
                   ),
                 ),
               ],
