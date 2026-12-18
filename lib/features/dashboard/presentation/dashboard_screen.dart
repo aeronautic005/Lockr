@@ -2845,7 +2845,8 @@ class _FinovoQuickCopyCard extends StatelessWidget {
   }
 }
 
-/// ROW 3 LEFT: Finovo "Recent activities" table with filter pills & status badges.
+/// ROW 3 LEFT: Finovo "Recent activities" -> "Recent Activity" with segmented
+/// pill filter bar, human-readable event labels, and pixel-aligned columns.
 class _FinovoActivityTableCard extends StatelessWidget {
   const _FinovoActivityTableCard({
     required this.logs,
@@ -2861,106 +2862,179 @@ class _FinovoActivityTableCard extends StatelessWidget {
   final ValueChanged<int> onFilterChanged;
   final VoidCallback onViewAll;
 
+  String _humanEventLabel(String eventType) {
+    switch (eventType) {
+      case 'UNLOCK_SUCCESS':
+        return 'Vault unlock';
+      case 'UNLOCK_FAIL':
+        return 'Failed unlock';
+      case 'VAULT_LOCKED':
+        return 'Vault locked';
+      case 'CHECKLIST_UPDATED':
+        return 'Security checklist';
+      case 'CREDENTIAL_CREATED':
+        return 'Account added';
+      case 'CREDENTIAL_UPDATED':
+        return 'Account updated';
+      case 'CREDENTIAL_DELETED':
+        return 'Account removed';
+      case 'BACKUP_EXPORT':
+      case 'VAULT_EXPORTED':
+        return 'Encrypted backup';
+      case 'BACKUP_IMPORT':
+      case 'VAULT_IMPORTED':
+        return 'Vault restore';
+      case 'MASTER_PASSWORD_CHANGED':
+        return 'Master password';
+      default:
+        final words = eventType
+            .toLowerCase()
+            .split('_')
+            .where((w) => w.isNotEmpty)
+            .toList();
+        if (words.isEmpty) return 'Vault event';
+        final first = words.first;
+        words[0] = '${first[0].toUpperCase()}${first.substring(1)}';
+        return words.join(' ');
+    }
+  }
+
+  IconData _eventIcon(String eventType) {
+    if (eventType == 'UNLOCK_FAIL') return Icons.gpp_bad_outlined;
+    if (eventType.contains('UNLOCK') || eventType.contains('LOCK')) {
+      return Icons.lock_open_rounded;
+    }
+    if (eventType.contains('CHECKLIST')) return Icons.task_alt_rounded;
+    if (eventType.contains('EXPORT') || eventType.contains('IMPORT')) {
+      return Icons.shield_outlined;
+    }
+    return Icons.key_outlined;
+  }
+
+  String _formatTime(DateTime dt) {
+    final now = DateTime.now();
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    final isToday =
+        dt.year == now.year && dt.month == now.month && dt.day == now.day;
+    if (isToday) return '$hh:$mm';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[dt.month - 1]} ${dt.day} · $hh:$mm';
+  }
+
   @override
   Widget build(BuildContext context) {
     const filters = ['All', 'Unlocks', 'Changes', 'Failed'];
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: _finovoCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Balanced Header matching Row 2 cards
           Wrap(
             spacing: 12,
-            runSpacing: 8,
+            runSpacing: 10,
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Recent activities',
+                    'Recent Activity',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: LockrColors.pureWhite,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: LockrColors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '$totalCount',
-                      style: LockrText.mono(
-                        fontSize: 10.5,
-                        color: LockrColors.textSecondary,
-                      ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$totalCount recorded audit events',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: LockrColors.textSecondary,
                     ),
                   ),
                 ],
               ),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  ...filters.asMap().entries.map((e) {
-                    final active = activeFilter == e.key;
-                    return InkWell(
-                      onTap: () => onFilterChanged(e.key),
-                      borderRadius: BorderRadius.circular(7),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: active
-                              ? LockrColors.surfaceElevated
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(7),
-                          border: Border.all(
-                            color: active
-                                ? LockrColors.borderStrong
-                                : Colors.transparent,
-                          ),
-                        ),
-                        child: Text(
-                          e.value,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight:
-                                active ? FontWeight.w600 : FontWeight.w400,
-                            color: active
-                                ? LockrColors.pureWhite
-                                : LockrColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                  TextButton(
-                    onPressed: onViewAll,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  // Segmented Pill Filter Track
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: LockrColors.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: LockrColors.border),
                     ),
-                    child: Text(
-                      'Full Log →',
-                      style: LockrText.mono(
-                        fontSize: 11,
-                        color: LockrColors.orangeLight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: filters.asMap().entries.map((e) {
+                        final active = activeFilter == e.key;
+                        return InkWell(
+                          onTap: () => onFilterChanged(e.key),
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? LockrColors.surfaceElevated
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: active
+                                    ? LockrColors.borderStrong
+                                    : Colors.transparent,
+                              ),
+                            ),
+                            child: Text(
+                              e.value,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight:
+                                    active ? FontWeight.w600 : FontWeight.w400,
+                                color: active
+                                    ? LockrColors.pureWhite
+                                    : LockrColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  // Matching Full-Pill Action Capsule
+                  InkWell(
+                    onTap: onViewAll,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: LockrColors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: LockrColors.border),
+                      ),
+                      child: const Text(
+                        'Full Log ›',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: LockrColors.textPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -2968,13 +3042,19 @@ class _FinovoActivityTableCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          // Crisp Finovo Table Column Header
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+          const SizedBox(height: 16),
+
+          // Pixel-Aligned Column Header Bar
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: LockrColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: LockrColors.border),
+            ),
             child: Row(
               children: [
-                const SizedBox(width: 40),
+                const SizedBox(width: 44),
                 Expanded(
                   child: Text(
                     'EVENT',
@@ -2985,17 +3065,21 @@ class _FinovoActivityTableCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  'TIME',
-                  style: LockrText.mono(
-                    fontSize: 9.5,
-                    color: LockrColors.textMuted,
-                    letterSpacing: 0.9,
+                SizedBox(
+                  width: 96,
+                  child: Text(
+                    'TIME',
+                    textAlign: TextAlign.right,
+                    style: LockrText.mono(
+                      fontSize: 9.5,
+                      color: LockrColors.textMuted,
+                      letterSpacing: 0.9,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 24),
+                const SizedBox(width: 16),
                 SizedBox(
-                  width: 68,
+                  width: 84,
                   child: Text(
                     'STATUS',
                     textAlign: TextAlign.right,
@@ -3009,23 +3093,25 @@ class _FinovoActivityTableCard extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
+
           if (logs.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
+              padding: EdgeInsets.symmetric(vertical: 32),
               child: Center(
                 child: Text(
                   'No matching security events.',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 12.5,
                     color: LockrColors.textSecondary,
                   ),
                 ),
               ),
             )
           else
-            ...logs.map((log) {
+            ...logs.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final log = entry.value;
               final isFail = log.eventType == 'UNLOCK_FAIL';
               final isExport = log.eventType.contains('EXPORT') ||
                   log.eventType.contains('IMPORT');
@@ -3040,96 +3126,131 @@ class _FinovoActivityTableCard extends StatelessWidget {
                       ? 'Backup'
                       : 'Verified';
 
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: LockrColors.surfaceElevated,
-                        borderRadius: BorderRadius.circular(7),
-                      ),
-                      child: Icon(
-                        isFail
-                            ? Icons.gpp_bad_outlined
-                            : log.eventType.contains('UNLOCK')
-                                ? Icons.lock_open_rounded
-                                : Icons.key_outlined,
-                        size: 14,
-                        color: isFail
-                            ? LockrColors.statusDanger
-                            : LockrColors.orangeLight,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            log.description,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: LockrColors.pureWhite,
-                            ),
-                          ),
-                          Text(
-                            log.eventType,
-                            style: LockrText.mono(
-                              fontSize: 10,
-                              color: LockrColors.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      '${log.createdAt.hour.toString().padLeft(2, '0')}:${log.createdAt.minute.toString().padLeft(2, '0')}',
-                      style: LockrText.mono(
-                        fontSize: 11.5,
-                        color: LockrColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Container(
+              return Column(
+                children: [
+                  InkWell(
+                    onTap: onViewAll,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(20),
+                        horizontal: 10,
+                        vertical: 10,
                       ),
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            width: 5,
-                            height: 5,
+                            width: 32,
+                            height: 32,
                             decoration: BoxDecoration(
-                              color: statusColor,
-                              shape: BoxShape.circle,
+                              color: isFail
+                                  ? LockrColors.statusDanger
+                                      .withValues(alpha: 0.14)
+                                  : LockrColors.surfaceElevated,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: isFail
+                                    ? LockrColors.statusDanger
+                                        .withValues(alpha: 0.3)
+                                    : LockrColors.border,
+                              ),
+                            ),
+                            child: Icon(
+                              _eventIcon(log.eventType),
+                              size: 15,
+                              color: isFail
+                                  ? LockrColors.statusDanger
+                                  : LockrColors.orangeLight,
                             ),
                           ),
-                          const SizedBox(width: 5),
-                          Text(
-                            statusText,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: statusColor,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  log.description,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: LockrColors.pureWhite,
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  _humanEventLabel(log.eventType),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: LockrColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          SizedBox(
+                            width: 96,
+                            child: Text(
+                              _formatTime(log.createdAt),
+                              textAlign: TextAlign.right,
+                              style: LockrText.mono(
+                                fontSize: 11.5,
+                                color: LockrColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          SizedBox(
+                            width: 84,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: statusColor.withValues(alpha: 0.13),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 5,
+                                      height: 5,
+                                      decoration: BoxDecoration(
+                                        color: statusColor,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      statusText,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: statusColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  if (idx < logs.length - 1)
+                    Divider(
+                      height: 1,
+                      indent: 10,
+                      endIndent: 10,
+                      color: LockrColors.border.withValues(alpha: 0.55),
+                    ),
+                ],
               );
             }),
         ],
