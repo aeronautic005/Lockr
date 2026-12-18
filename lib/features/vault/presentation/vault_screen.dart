@@ -28,6 +28,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
   final _searchController = TextEditingController();
   String? _quickCopiedId;
   Timer? _quickCopiedTimer;
+  int _sortMode = 0; // 0 = A-Z, 1 = Recent, 2 = Weakest first
 
   @override
   void dispose() {
@@ -259,6 +260,18 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
 
                   return true;
                 }).toList();
+
+                // Apply selected sort order
+                filtered.sort((a, b) {
+                  if (_sortMode == 1) {
+                    return b.updatedAt.compareTo(a.updatedAt);
+                  }
+                  if (_sortMode == 2) {
+                    final scoreCmp = a.strengthScore.compareTo(b.strengthScore);
+                    if (scoreCmp != 0) return scoreCmp;
+                  }
+                  return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+                });
 
                 // Resolve selected credential
                 Credential? selected;
@@ -641,11 +654,17 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                                       categoryNames: categoryNames,
                                       selectedId: selected?.id,
                                       quickCopiedId: _quickCopiedId,
+                                      sortMode: _sortMode,
+                                      onCycleSort: () => setState(
+                                        () => _sortMode = (_sortMode + 1) % 3,
+                                      ),
                                       onSelectCredential: (c) => ref
                                           .read(vaultFilterProvider.notifier)
                                           .selectCredential(c.id),
                                       onQuickCopy: (c) =>
                                           _quickCopyPassword(repo, c),
+                                      onAddNew: () =>
+                                          _openCreateDialog(repo, categories),
                                     ),
                                   ),
                                   const SizedBox(width: 16),
@@ -685,10 +704,16 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                                 categoryNames: categoryNames,
                                 selectedId: selected?.id,
                                 quickCopiedId: _quickCopiedId,
+                                sortMode: _sortMode,
+                                onCycleSort: () => setState(
+                                  () => _sortMode = (_sortMode + 1) % 3,
+                                ),
                                 onSelectCredential: (c) => ref
                                     .read(vaultFilterProvider.notifier)
                                     .selectCredential(c.id),
                                 onQuickCopy: (c) => _quickCopyPassword(repo, c),
+                                onAddNew: () =>
+                                    _openCreateDialog(repo, categories),
                               ),
                       ),
                     ],
@@ -709,16 +734,33 @@ class _VaultAccountsCard extends StatelessWidget {
     required this.categoryNames,
     required this.selectedId,
     required this.quickCopiedId,
+    required this.sortMode,
+    required this.onCycleSort,
     required this.onSelectCredential,
     required this.onQuickCopy,
+    required this.onAddNew,
   });
 
   final List<Credential> credentials;
   final Map<String, String> categoryNames;
   final String? selectedId;
   final String? quickCopiedId;
+  final int sortMode;
+  final VoidCallback onCycleSort;
   final ValueChanged<Credential> onSelectCredential;
   final ValueChanged<Credential> onQuickCopy;
+  final VoidCallback onAddNew;
+
+  String get _sortLabel {
+    switch (sortMode) {
+      case 1:
+        return 'Recent';
+      case 2:
+        return 'Weakest';
+      default:
+        return 'A–Z';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -731,31 +773,85 @@ class _VaultAccountsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Clean Header with Count Pill + Clickable Sort Pill
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            padding: const EdgeInsets.fromLTRB(18, 16, 14, 14),
             child: Row(
               children: [
-                Text(
-                  'SAVED ACCOUNTS',
-                  style: LockrText.mono(
-                    fontSize: 10,
+                const Text(
+                  'Saved Accounts',
+                  style: TextStyle(
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w600,
-                    color: LockrColors.textMuted,
-                    letterSpacing: 1.0,
+                    color: LockrColors.pureWhite,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: LockrColors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: LockrColors.border),
+                  ),
+                  child: Text(
+                    '${credentials.length}',
+                    style: LockrText.mono(
+                      fontSize: 10,
+                      color: LockrColors.textSecondary,
+                    ),
                   ),
                 ),
                 const Spacer(),
-                Text(
-                  '${credentials.length} shown',
-                  style: LockrText.mono(
-                    fontSize: 10,
-                    color: LockrColors.textSecondary,
+                Tooltip(
+                  message: 'Change sort order',
+                  child: InkWell(
+                    onTap: onCycleSort,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: LockrColors.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: LockrColors.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.swap_vert_rounded,
+                            size: 13,
+                            color: LockrColors.textSecondary,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _sortLabel,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: LockrColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1),
+          Divider(
+            height: 1,
+            color: LockrColors.border.withValues(alpha: 0.8),
+          ),
+
+          // Minimal, Borderless Account Rows (Zero Box-in-Box Clutter)
           Expanded(
             child: credentials.isEmpty
                 ? Center(
@@ -801,13 +897,30 @@ class _VaultAccountsCard extends StatelessWidget {
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
                     itemCount: credentials.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    separatorBuilder: (_, index) {
+                      final currSel = credentials[index].id == selectedId;
+                      final nextSel = index + 1 < credentials.length &&
+                          credentials[index + 1].id == selectedId;
+                      if (currSel || nextSel) {
+                        return const SizedBox(height: 4);
+                      }
+                      return Divider(
+                        height: 1,
+                        indent: 12,
+                        endIndent: 12,
+                        color: LockrColors.border.withValues(alpha: 0.45),
+                      );
+                    },
                     itemBuilder: (context, index) {
                       final cred = credentials[index];
                       final isSelected = cred.id == selectedId;
                       final justCopied = cred.id == quickCopiedId;
+                      final catName = categoryNames[cred.categoryId];
                       final dotColor = cred.strengthScore >= 75
                           ? LockrColors.statusSafe
                           : cred.strengthScore >= 50
@@ -821,28 +934,32 @@ class _VaultAccountsCard extends StatelessWidget {
 
                       return InkWell(
                         onTap: () => onSelectCredential(cred),
-                        borderRadius: BorderRadius.circular(11),
+                        borderRadius: BorderRadius.circular(10),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 11,
-                          ),
+                          padding: const EdgeInsets.fromLTRB(8, 11, 10, 11),
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? LockrColors.surfaceElevated
-                                : LockrColors.surfaceSubtle,
-                            borderRadius: BorderRadius.circular(11),
-                            border: Border.all(
-                              color: isSelected
-                                  ? LockrColors.orange.withValues(alpha: 0.45)
-                                  : LockrColors.border,
-                            ),
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
                             children: [
+                              // Sleek Left Accent Pill on Active Row
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                width: 3,
+                                height: isSelected ? 24 : 0,
+                                margin: const EdgeInsets.only(right: 9),
+                                decoration: BoxDecoration(
+                                  gradient: LockrColors.orangeGradient,
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                              ),
+                              // Clean Circular Monogram Avatar
                               Container(
-                                width: 38,
-                                height: 38,
+                                width: 36,
+                                height: 36,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   gradient: isSelected
@@ -850,8 +967,8 @@ class _VaultAccountsCard extends StatelessWidget {
                                       : null,
                                   color: isSelected
                                       ? null
-                                      : LockrColors.surfaceElevated,
-                                  borderRadius: BorderRadius.circular(10),
+                                      : LockrColors.surfaceSubtle,
+                                  shape: BoxShape.circle,
                                   border: isSelected
                                       ? null
                                       : Border.all(color: LockrColors.border),
@@ -859,7 +976,7 @@ class _VaultAccountsCard extends StatelessWidget {
                                 child: Text(
                                   initials,
                                   style: LockrText.mono(
-                                    fontSize: 12,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
                                     color: isSelected
                                         ? LockrColors.warmStoneDark
@@ -867,7 +984,8 @@ class _VaultAccountsCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 11),
+                              // Title + Username / Category
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -881,7 +999,9 @@ class _VaultAccountsCard extends StatelessWidget {
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               fontSize: 13.5,
-                                              fontWeight: FontWeight.w600,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w600,
                                               color: isSelected
                                                   ? LockrColors.pureWhite
                                                   : LockrColors.textPrimary,
@@ -900,7 +1020,9 @@ class _VaultAccountsCard extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      cred.username,
+                                      catName != null
+                                          ? '${cred.username} · $catName'
+                                          : cred.username,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -912,49 +1034,37 @@ class _VaultAccountsCard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 8),
+                              // Minimal Strength Dot
                               Container(
-                                width: 7,
-                                height: 7,
+                                width: 6,
+                                height: 6,
                                 decoration: BoxDecoration(
                                   color: dotColor,
                                   shape: BoxShape.circle,
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Tooltip(
-                                message: justCopied
+                              const SizedBox(width: 4),
+                              // Borderless Minimal Copy Action
+                              IconButton(
+                                tooltip: justCopied
                                     ? 'Copied password'
                                     : 'Copy password',
-                                child: InkWell(
-                                  onTap: () => onQuickCopy(cred),
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Container(
-                                    width: 30,
-                                    height: 30,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: justCopied
-                                          ? LockrColors.statusSafe
-                                              .withValues(alpha: 0.16)
-                                          : LockrColors.surface,
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: justCopied
-                                            ? LockrColors.statusSafe
-                                                .withValues(alpha: 0.35)
-                                            : LockrColors.border,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      justCopied
-                                          ? Icons.check_rounded
-                                          : Icons.copy_rounded,
-                                      size: 14,
-                                      color: justCopied
-                                          ? LockrColors.statusSafe
-                                          : LockrColors.textSecondary,
-                                    ),
-                                  ),
+                                onPressed: () => onQuickCopy(cred),
+                                constraints: const BoxConstraints(
+                                  minWidth: 30,
+                                  minHeight: 30,
+                                ),
+                                padding: EdgeInsets.zero,
+                                icon: Icon(
+                                  justCopied
+                                      ? Icons.check_rounded
+                                      : Icons.copy_rounded,
+                                  size: 15,
+                                  color: justCopied
+                                      ? LockrColors.statusSafe
+                                      : (isSelected
+                                          ? LockrColors.textPrimary
+                                          : LockrColors.textMuted),
                                 ),
                               ),
                             ],
@@ -963,6 +1073,55 @@ class _VaultAccountsCard extends StatelessWidget {
                       );
                     },
                   ),
+          ),
+
+          // Grounded Bottom Action Footer
+          Divider(
+            height: 1,
+            color: LockrColors.border.withValues(alpha: 0.8),
+          ),
+          InkWell(
+            onTap: onAddNew,
+            borderRadius: const BorderRadius.vertical(
+              bottom: Radius.circular(14),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: LockrColors.orange.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: const Icon(
+                      Icons.add_rounded,
+                      size: 15,
+                      color: LockrColors.orangeLight,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'Add new login',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: LockrColors.textPrimary,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Ctrl+K',
+                    style: LockrText.mono(
+                      fontSize: 10,
+                      color: LockrColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
