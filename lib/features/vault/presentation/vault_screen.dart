@@ -413,114 +413,66 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                             ],
                           ),
 
-                          // Search Pill + Radiant Orange "+ Add Login" CTA
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              SizedBox(
-                                width: isDesktop ? 280 : 220,
-                                height: 40,
-                                child: TextField(
-                                  controller: _searchController,
-                                  onChanged: (q) => ref
-                                      .read(vaultFilterProvider.notifier)
-                                      .setSearchQuery(q),
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: LockrColors.pureWhite,
-                                  ),
-                                  decoration: InputDecoration(
-                                    hintText: 'Search accounts, emails, tags...',
-                                    hintStyle: const TextStyle(
-                                      fontSize: 12.5,
-                                      color: LockrColors.textMuted,
-                                    ),
-                                    filled: true,
-                                    fillColor: LockrColors.surface,
-                                    prefixIcon: const Icon(
-                                      Icons.search_rounded,
-                                      size: 17,
-                                      color: LockrColors.textSecondary,
-                                    ),
-                                    suffixIcon: filter.searchQuery.isNotEmpty
-                                        ? IconButton(
-                                            onPressed: () {
-                                              _searchController.clear();
-                                              ref
-                                                  .read(vaultFilterProvider
-                                                      .notifier)
-                                                  .setSearchQuery('');
-                                            },
-                                            icon: const Icon(
-                                              Icons.close_rounded,
-                                              size: 15,
-                                              color: LockrColors.textMuted,
-                                            ),
-                                          )
-                                        : null,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 0,
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(999),
-                                      borderSide: const BorderSide(
-                                        color: LockrColors.border,
-                                      ),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(999),
-                                      borderSide: const BorderSide(
-                                        color: LockrColors.orange,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                          // Full-Pill Search Bar
+                          SizedBox(
+                            width: isDesktop ? 320 : 240,
+                            height: 40,
+                            child: TextField(
+                              controller: _searchController,
+                              onChanged: (q) => ref
+                                  .read(vaultFilterProvider.notifier)
+                                  .setSearchQuery(q),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: LockrColors.pureWhite,
                               ),
-                              InkWell(
-                                onTap: () => _openCreateDialog(repo, categories),
-                                borderRadius: BorderRadius.circular(999),
-                                child: Container(
-                                  height: 40,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    gradient: LockrColors.orangeButtonGradient,
-                                    borderRadius: BorderRadius.circular(999),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: LockrColors.orange
-                                            .withValues(alpha: 0.28),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.add_rounded,
-                                        size: 17,
-                                        color: LockrColors.warmStoneDark,
-                                      ),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        'Add Login',
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: LockrColors.warmStoneDark,
+                              decoration: InputDecoration(
+                                hintText: 'Search accounts, emails, tags...',
+                                hintStyle: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: LockrColors.textMuted,
+                                ),
+                                filled: true,
+                                fillColor: LockrColors.surface,
+                                prefixIcon: const Icon(
+                                  Icons.search_rounded,
+                                  size: 17,
+                                  color: LockrColors.textSecondary,
+                                ),
+                                suffixIcon: filter.searchQuery.isNotEmpty
+                                    ? IconButton(
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          ref
+                                              .read(vaultFilterProvider
+                                                  .notifier)
+                                              .setSearchQuery('');
+                                        },
+                                        icon: const Icon(
+                                          Icons.close_rounded,
+                                          size: 15,
+                                          color: LockrColors.textMuted,
                                         ),
-                                      ),
-                                    ],
+                                      )
+                                    : null,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 0,
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(999),
+                                  borderSide: const BorderSide(
+                                    color: LockrColors.border,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(999),
+                                  borderSide: const BorderSide(
+                                    color: LockrColors.orange,
                                   ),
                                 ),
                               ),
-                            ],
+                            ),
                           ),
                         ],
                       ),
@@ -663,6 +615,8 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                                           .selectCredential(c.id),
                                       onQuickCopy: (c) =>
                                           _quickCopyPassword(repo, c),
+                                      onAddNew: () =>
+                                          _openCreateDialog(repo, categories),
                                     ),
                                   ),
                                   const SizedBox(width: 16),
@@ -710,6 +664,8 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                                     .read(vaultFilterProvider.notifier)
                                     .selectCredential(c.id),
                                 onQuickCopy: (c) => _quickCopyPassword(repo, c),
+                                onAddNew: () =>
+                                    _openCreateDialog(repo, categories),
                               ),
                       ),
                     ],
@@ -734,6 +690,7 @@ class _VaultAccountsCard extends StatelessWidget {
     required this.onCycleSort,
     required this.onSelectCredential,
     required this.onQuickCopy,
+    required this.onAddNew,
   });
 
   final List<Credential> credentials;
@@ -744,6 +701,7 @@ class _VaultAccountsCard extends StatelessWidget {
   final VoidCallback onCycleSort;
   final ValueChanged<Credential> onSelectCredential;
   final ValueChanged<Credential> onQuickCopy;
+  final VoidCallback onAddNew;
 
   String get _sortLabel {
     switch (sortMode) {
@@ -838,6 +796,48 @@ class _VaultAccountsCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+          // Primary "+ Add Login" CTA prominently placed right above the accounts list
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: InkWell(
+              onTap: onAddNew,
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: LockrColors.orangeButtonGradient,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: LockrColors.orange.withValues(alpha: 0.24),
+                      blurRadius: 12,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.add_rounded,
+                      size: 17,
+                      color: LockrColors.warmStoneDark,
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      'Add Login',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: LockrColors.warmStoneDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
           Divider(
