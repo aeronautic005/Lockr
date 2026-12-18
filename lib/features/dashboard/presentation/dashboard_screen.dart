@@ -3543,7 +3543,7 @@ class _FinovoRadiantVaultCard extends StatelessWidget {
   }
 }
 
-/// ROW 3 RIGHT BOTTOM: Finovo "Monthly spending limit" -> 28-Tick Orange Security Score Meter.
+/// ROW 3 RIGHT BOTTOM: Finovo "Monthly spending limit" -> 28-Tick Security Score Meter.
 class _FinovoScoreTickMeterCard extends StatelessWidget {
   const _FinovoScoreTickMeterCard({
     required this.score,
@@ -3558,69 +3558,162 @@ class _FinovoScoreTickMeterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const totalTicks = 28;
-    final activeTicks = ((score / 100.0) * totalTicks).round().clamp(0, totalTicks);
+    final activeTicks =
+        ((score / 100.0) * totalTicks).round().clamp(0, totalTicks);
+    final statusColor = score >= 80
+        ? LockrColors.statusSafe
+        : score >= 50
+            ? LockrColors.orangeLight
+            : LockrColors.statusDanger;
+    final statusLabel = score >= 80
+        ? 'STRONG'
+        : score >= 50
+            ? 'FAIR'
+            : 'AT RISK';
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: _finovoCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Balanced Header matching all Dashboard cards
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Security Score Meter',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: LockrColors.pureWhite,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Security Score Meter',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: LockrColors.pureWhite,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$completedChecklist of $totalChecklist checklist tasks done',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: LockrColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: LockrColors.orange.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 4,
                 ),
-                child: Text(
-                  '$score% SCORE',
-                  style: LockrText.mono(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: LockrColors.orangeLight,
-                  ),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '$statusLabel · $score%',
+                      style: LockrText.mono(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: statusColor,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            '$completedChecklist of $totalChecklist checklist tasks done',
-            style: const TextStyle(
-              fontSize: 12,
-              color: LockrColors.textSecondary,
+          const SizedBox(height: 14),
+
+          // Recessed Precision Meter Well
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 9),
+            decoration: BoxDecoration(
+              color: LockrColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: LockrColors.border),
             ),
-          ),
-          const SizedBox(height: 12),
-          // 28 Vertical Orange Capsule Ticks (Finovo bottom-right meter)
-          SizedBox(
-            height: 22,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: List.generate(totalTicks, (i) {
-                final lit = i < activeTicks;
-                return Expanded(
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                    decoration: BoxDecoration(
-                      gradient: lit ? LockrColors.orangeGradient : null,
-                      color: lit ? null : LockrColors.border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: 20,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: List.generate(totalTicks, (i) {
+                      final lit = i < activeTicks;
+                      final isLead = lit && i == activeTicks - 1;
+                      return Expanded(
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 1.6),
+                          decoration: BoxDecoration(
+                            gradient: lit ? LockrColors.orangeGradient : null,
+                            color: lit
+                                ? null
+                                : LockrColors.border.withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(3.5),
+                            boxShadow: isLead
+                                ? [
+                                    BoxShadow(
+                                      color: LockrColors.orange
+                                          .withValues(alpha: 0.45),
+                                      blurRadius: 8,
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                        ),
+                      );
+                    }),
                   ),
-                );
-              }),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '0',
+                      style: LockrText.mono(
+                        fontSize: 9.5,
+                        color: LockrColors.textMuted,
+                      ),
+                    ),
+                    Text(
+                      score >= 85 ? 'TARGET MET' : 'TARGET 85+',
+                      style: LockrText.mono(
+                        fontSize: 9.5,
+                        color: score >= 85
+                            ? LockrColors.statusSafe
+                            : LockrColors.textSecondary,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    Text(
+                      '100',
+                      style: LockrText.mono(
+                        fontSize: 9.5,
+                        color: LockrColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
