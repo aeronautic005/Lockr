@@ -245,31 +245,31 @@ class _HierarchyDashboardBodyState
                   const Text(
                     'Security Command',
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: 24,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.4,
                       color: LockrColors.pureWhite,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
-                        width: 6,
-                        height: 6,
+                        width: 7,
+                        height: 7,
                         decoration: const BoxDecoration(
                           color: LockrColors.statusSafe,
                           shape: BoxShape.circle,
                         ),
                       ),
-                      const SizedBox(width: 7),
+                      const SizedBox(width: 8),
                       Text(
                         'ZERO-KNOWLEDGE VAULT · $totalAccounts ACCOUNTS · ${(twoFaRatio * 100).round()}% 2FA',
                         style: LockrText.mono(
-                          fontSize: 10,
-                          color: LockrColors.textMuted,
-                          letterSpacing: 0.7,
+                          fontSize: 11.5,
+                          color: LockrColors.textSecondary,
+                          letterSpacing: 0.6,
                         ),
                       ),
                     ],
@@ -496,25 +496,26 @@ class _UnifiedSecurityHeroCard extends StatelessWidget {
                       Text(
                         'OVERALL SECURITY POSTURE',
                         style: LockrText.mono(
-                          fontSize: 10.5,
-                          color: LockrColors.pureWhite.withValues(alpha: 0.78),
-                          letterSpacing: 1.2,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: LockrColors.pureWhite.withValues(alpha: 0.88),
+                          letterSpacing: 1.1,
                         ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
+                          horizontal: 10,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: LockrColors.canvas.withValues(alpha: 0.28),
+                          color: LockrColors.canvas.withValues(alpha: 0.34),
                           borderRadius: BorderRadius.circular(5),
                         ),
                         child: Text(
                           tierLabel,
                           style: LockrText.mono(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
                             color: LockrColors.pureWhite,
                           ),
                         ),
@@ -572,9 +573,9 @@ class _UnifiedSecurityHeroCard extends StatelessWidget {
                                       ? 'Add accounts to begin audit'
                                       : 'Weighted vault health index',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     color: LockrColors.pureWhite
-                                        .withValues(alpha: 0.78),
+                                        .withValues(alpha: 0.88),
                                   ),
                                 ),
                               ],
@@ -633,7 +634,7 @@ class _UnifiedSecurityHeroCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: LockrColors.canvas.withValues(alpha: 0.28),
+                      color: LockrColors.canvas.withValues(alpha: 0.36),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -709,24 +710,24 @@ class _HeroAuditPill extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 6,
-              height: 6,
+              width: 7,
+              height: 7,
               decoration: BoxDecoration(
                 color: hasIssue ? alertColor : LockrColors.statusSafe,
                 shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(width: 7),
+            const SizedBox(width: 8),
             Flexible(
               child: Text(
                 '$count $label',
                 overflow: TextOverflow.ellipsis,
                 style: LockrText.mono(
-                  fontSize: 10.5,
+                  fontSize: 11.5,
                   fontWeight: hasIssue ? FontWeight.w700 : FontWeight.w500,
                   color: hasIssue
                       ? LockrColors.pureWhite
-                      : LockrColors.pureWhite.withValues(alpha: 0.65),
+                      : LockrColors.pureWhite.withValues(alpha: 0.82),
                 ),
               ),
             ),
@@ -752,35 +753,36 @@ class _FactorMiniBar extends StatelessWidget {
     return Row(
       children: [
         SizedBox(
-          width: 78,
+          width: 86,
           child: Text(
             label,
             style: LockrText.mono(
-              fontSize: 9.5,
-              color: LockrColors.pureWhite.withValues(alpha: 0.78),
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+              color: LockrColors.pureWhite.withValues(alpha: 0.92),
             ),
           ),
         ),
         Expanded(
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(
               value: value.clamp(0.0, 1.0),
-              minHeight: 4,
-              backgroundColor: LockrColors.pureWhite.withValues(alpha: 0.16),
+              minHeight: 5,
+              backgroundColor: LockrColors.pureWhite.withValues(alpha: 0.2),
               color: LockrColors.pureWhite,
             ),
           ),
         ),
         const SizedBox(width: 10),
         SizedBox(
-          width: 34,
+          width: 38,
           child: Text(
             '$pct%',
             textAlign: TextAlign.right,
             style: LockrText.mono(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
               color: LockrColors.pureWhite,
             ),
           ),
@@ -831,19 +833,20 @@ class _StrengthHistogramCard extends StatelessWidget {
                   Text(
                     'ENTROPY DISTRIBUTION',
                     style: LockrText.mono(
-                      fontSize: 10.5,
-                      color: LockrColors.textSecondary,
-                      letterSpacing: 1.1,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: LockrColors.textPrimary,
+                      letterSpacing: 1.0,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     total == 0
                         ? 'Awaiting vault credentials'
-                        : '$total credentials across 4 tiers',
+                        : '$total credentials across 4 strength tiers',
                     style: const TextStyle(
-                      fontSize: 12,
-                      color: LockrColors.textMuted,
+                      fontSize: 12.5,
+                      color: LockrColors.textSecondary,
                     ),
                   ),
                 ],
@@ -880,7 +883,7 @@ class _StrengthHistogramCard extends StatelessWidget {
           const SizedBox(height: 16),
 
           SizedBox(
-            height: 148,
+            height: 158,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -990,9 +993,9 @@ class _HistogramBar extends StatelessWidget {
         Text(
           '$count',
           style: LockrText.mono(
-            fontSize: 12,
+            fontSize: 13.5,
             fontWeight: FontWeight.w700,
-            color: count == 0 ? LockrColors.textMuted : LockrColors.textPrimary,
+            color: count == 0 ? LockrColors.textMuted : LockrColors.pureWhite,
           ),
         ),
         const SizedBox(height: 6),
@@ -1001,10 +1004,10 @@ class _HistogramBar extends StatelessWidget {
           duration: const Duration(milliseconds: 550),
           curve: Curves.easeOutCubic,
           builder: (context, h, _) => Container(
-            width: 34,
+            width: 36,
             height: h,
             decoration: BoxDecoration(
-              color: count == 0 ? LockrColors.border : color,
+              color: count == 0 ? LockrColors.borderStrong : color,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(5),
                 bottom: Radius.circular(2),
@@ -1016,16 +1019,16 @@ class _HistogramBar extends StatelessWidget {
         Text(
           tier,
           style: LockrText.mono(
-            fontSize: 9.5,
+            fontSize: 10.5,
             fontWeight: FontWeight.w600,
-            color: LockrColors.textSecondary,
+            color: LockrColors.textPrimary,
           ),
         ),
         Text(
           label,
           style: LockrText.mono(
-            fontSize: 8.5,
-            color: LockrColors.textMuted,
+            fontSize: 10,
+            color: LockrColors.textSecondary,
           ),
         ),
       ],
@@ -1069,9 +1072,10 @@ class _QuickAccessVaultCard extends StatelessWidget {
               Text(
                 'QUICK ACCESS · PINNED & RECENT',
                 style: LockrText.mono(
-                  fontSize: 10.5,
-                  color: LockrColors.textSecondary,
-                  letterSpacing: 1.1,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: LockrColors.textPrimary,
+                  letterSpacing: 1.0,
                 ),
               ),
               const Spacer(),
@@ -1086,8 +1090,8 @@ class _QuickAccessVaultCard extends StatelessWidget {
                 child: Text(
                   'OPEN VAULT →',
                   style: LockrText.mono(
-                    fontSize: 10,
-                    color: LockrColors.textMuted,
+                    fontSize: 11,
+                    color: LockrColors.textSecondary,
                   ),
                 ),
               ),
@@ -1180,9 +1184,9 @@ class _QuickAccessVaultCard extends StatelessWidget {
                                         cred.title,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
-                                          color: LockrColors.textPrimary,
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: LockrColors.pureWhite,
                                         ),
                                       ),
                                     ),
@@ -1190,19 +1194,19 @@ class _QuickAccessVaultCard extends StatelessWidget {
                                       const SizedBox(width: 6),
                                       const Icon(
                                         Icons.star_rounded,
-                                        size: 13,
+                                        size: 14,
                                         color: LockrColors.warmStone,
                                       ),
                                     ],
                                   ],
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: 3),
                                 Text(
                                   cred.username,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 12,
-                                    color: LockrColors.textMuted,
+                                    fontSize: 13,
+                                    color: LockrColors.textSecondary,
                                   ),
                                 ),
                               ],
@@ -1282,17 +1286,18 @@ class _SubtleNextStepCard extends StatelessWidget {
                   Text(
                     'NEXT HYGIENE STEP',
                     style: LockrText.mono(
-                      fontSize: 10,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
                       color: LockrColors.textSecondary,
-                      letterSpacing: 1.1,
+                      letterSpacing: 1.0,
                     ),
                   ),
                   const Spacer(),
                   Text(
                     '$completed/$total DONE',
                     style: LockrText.mono(
-                      fontSize: 10,
-                      color: LockrColors.textMuted,
+                      fontSize: 11,
+                      color: LockrColors.textSecondary,
                     ),
                   ),
                 ],
@@ -1301,21 +1306,22 @@ class _SubtleNextStepCard extends StatelessWidget {
               Text(
                 nextTask?.title ?? 'All security tasks completed!',
                 style: const TextStyle(
-                  fontSize: 15,
+                  fontSize: 15.5,
                   fontWeight: FontWeight.w600,
-                  height: 1.3,
+                  color: LockrColors.pureWhite,
+                  height: 1.35,
                 ),
               ),
               if (nextTask?.description != null) ...[
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 Text(
                   nextTask!.description!,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12,
-                    color: LockrColors.textMuted,
-                    height: 1.4,
+                    fontSize: 13,
+                    color: LockrColors.textSecondary,
+                    height: 1.45,
                   ),
                 ),
               ],
@@ -1399,9 +1405,9 @@ class _EditorialWarmStoneTip extends StatelessWidget {
                     badgeText,
                     overflow: TextOverflow.ellipsis,
                     style: LockrText.mono(
-                      fontSize: 9.5,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: LockrColors.warmStoneDark.withValues(alpha: 0.68),
+                      color: LockrColors.warmStoneDark.withValues(alpha: 0.78),
                       letterSpacing: 0.9,
                     ),
                   ),
@@ -1430,22 +1436,22 @@ class _EditorialWarmStoneTip extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 15.5,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: LockrColors.warmStoneDark,
-                    height: 1.25,
+                    height: 1.3,
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 Text(
                   tip?.summary ??
                       'Explore curated guides on phishing, suspicious links, and 2FA.',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
-                    color: LockrColors.warmStoneDark.withValues(alpha: 0.78),
-                    height: 1.4,
+                    fontSize: 13,
+                    color: LockrColors.warmStoneDark.withValues(alpha: 0.88),
+                    height: 1.45,
                   ),
                 ),
               ],
@@ -1485,9 +1491,10 @@ class _QuietActivityFooter extends StatelessWidget {
               Text(
                 'RECENT ACTIVITY',
                 style: LockrText.mono(
-                  fontSize: 10,
-                  color: LockrColors.textMuted,
-                  letterSpacing: 1.1,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: LockrColors.textSecondary,
+                  letterSpacing: 1.0,
                 ),
               ),
               const Spacer(),
@@ -1502,58 +1509,60 @@ class _QuietActivityFooter extends StatelessWidget {
                 child: Text(
                   'FULL AUDIT LOG →',
                   style: LockrText.mono(
-                    fontSize: 10,
-                    color: LockrColors.textMuted,
+                    fontSize: 11,
+                    color: LockrColors.textSecondary,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           if (logs.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 'No security events recorded yet.',
-                style: TextStyle(color: LockrColors.textMuted, fontSize: 12),
+                style:
+                    TextStyle(color: LockrColors.textSecondary, fontSize: 13),
               ),
             )
           else
             ...logs.map(
               (log) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   children: [
                     SizedBox(
-                      width: 138,
+                      width: 154,
                       child: Text(
                         log.eventType,
                         overflow: TextOverflow.ellipsis,
                         style: LockrText.mono(
-                          fontSize: 9.5,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
                           color: log.eventType == 'UNLOCK_FAIL'
                               ? LockrColors.statusDanger
-                              : LockrColors.textMuted,
+                              : LockrColors.textSecondary,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         log.description,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12.5,
-                          color: LockrColors.textSecondary,
+                          fontSize: 13,
+                          color: LockrColors.textPrimary,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Text(
                       '${log.createdAt.hour.toString().padLeft(2, '0')}:${log.createdAt.minute.toString().padLeft(2, '0')}',
                       style: LockrText.mono(
-                        fontSize: 10.5,
-                        color: LockrColors.textMuted,
+                        fontSize: 11.5,
+                        color: LockrColors.textSecondary,
                       ),
                     ),
                   ],

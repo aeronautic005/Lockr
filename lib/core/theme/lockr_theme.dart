@@ -16,11 +16,11 @@ class LockrColors {
   static const border = Color(0xFF26262B);
   static const borderStrong = Color(0xFF36363E);
 
-  // High-contrast monochrome foregrounds
+  // High-contrast monochrome foregrounds (tuned for crisp dark-mode legibility)
   static const pureWhite = Color(0xFFFFFFFF);
   static const textPrimary = Color(0xFFF5F5F7);
-  static const textSecondary = Color(0xFF8E8E98);
-  static const textMuted = Color(0xFF5C5C66);
+  static const textSecondary = Color(0xFFA0A0AB);
+  static const textMuted = Color(0xFF787885);
 
   // Selective muted bento accent surfaces (Image 2 approach)
   static const slateBlue = Color(0xFF52678A);
