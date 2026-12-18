@@ -647,6 +647,7 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                 twoFaPct: twoFaPct,
                 protected2faCount: totalAccounts - no2faCount,
                 reusedCount: reusedCount,
+                expandVertically: isDesktop,
                 onTapAccounts: () => context.go('/vault'),
                 onTapWeak: () =>
                     widget.onSelectAuditFilter(VaultAuditFilter.weak),
@@ -1463,6 +1464,7 @@ class _FinovoKpiQuad extends StatelessWidget {
     required this.twoFaPct,
     required this.protected2faCount,
     required this.reusedCount,
+    required this.expandVertically,
     required this.onTapAccounts,
     required this.onTapWeak,
     required this.onTapNo2fa,
@@ -1474,6 +1476,7 @@ class _FinovoKpiQuad extends StatelessWidget {
   final int twoFaPct;
   final int protected2faCount;
   final int reusedCount;
+  final bool expandVertically;
   final VoidCallback onTapAccounts;
   final VoidCallback onTapWeak;
   final VoidCallback onTapNo2fa;
@@ -1481,75 +1484,82 @@ class _FinovoKpiQuad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final topRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _DarkKpiCell(
-                  icon: Icons.key_outlined,
-                  label: 'Total accounts',
-                  value: '$totalAccounts',
-                  subtitle: 'Encrypted locally',
-                  badge: 'ACTIVE',
-                  badgeColor: LockrColors.orangeLight,
-                  onTap: onTapAccounts,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _DarkKpiCell(
-                  icon: Icons.warning_amber_rounded,
-                  label: 'Weak logins',
-                  value: '$weakCount',
-                  subtitle: weakCount == 0 ? 'All strong' : 'Score under 50',
-                  badge: weakCount > 0 ? 'FIX' : 'OK',
-                  badgeColor: weakCount > 0
-                      ? LockrColors.statusDanger
-                      : LockrColors.statusSafe,
-                  onTap: onTapWeak,
-                ),
-              ),
-            ],
+          child: _DarkKpiCell(
+            icon: Icons.key_outlined,
+            label: 'Total accounts',
+            value: '$totalAccounts',
+            subtitle: 'Encrypted locally',
+            badge: 'ACTIVE',
+            badgeColor: LockrColors.orangeLight,
+            onTap: onTapAccounts,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(width: 12),
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _DarkKpiCell(
-                  icon: Icons.verified_user_outlined,
-                  label: '2FA coverage',
-                  value: '$twoFaPct%',
-                  subtitle: '$protected2faCount of $totalAccounts protected',
-                  badge: twoFaPct >= 75 ? 'GOOD' : 'LOW',
-                  badgeColor: twoFaPct >= 75
-                      ? LockrColors.statusSafe
-                      : LockrColors.statusWarning,
-                  onTap: onTapNo2fa,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _DarkKpiCell(
-                  icon: Icons.content_copy_rounded,
-                  label: 'Reused',
-                  value: '$reusedCount',
-                  subtitle: reusedCount == 0 ? 'All unique' : 'Duplicates found',
-                  badge: reusedCount == 0 ? 'SAFE' : 'RISK',
-                  badgeColor: reusedCount == 0
-                      ? LockrColors.statusSafe
-                      : LockrColors.statusDanger,
-                  onTap: onTapReused,
-                ),
-              ),
-            ],
+          child: _DarkKpiCell(
+            icon: Icons.warning_amber_rounded,
+            label: 'Weak logins',
+            value: '$weakCount',
+            subtitle: weakCount == 0 ? 'All strong' : 'Score under 50',
+            badge: weakCount > 0 ? 'FIX' : 'OK',
+            badgeColor: weakCount > 0
+                ? LockrColors.statusDanger
+                : LockrColors.statusSafe,
+            onTap: onTapWeak,
           ),
         ),
+      ],
+    );
+
+    final bottomRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: _DarkKpiCell(
+            icon: Icons.verified_user_outlined,
+            label: '2FA coverage',
+            value: '$twoFaPct%',
+            subtitle: '$protected2faCount of $totalAccounts protected',
+            badge: twoFaPct >= 75 ? 'GOOD' : 'LOW',
+            badgeColor: twoFaPct >= 75
+                ? LockrColors.statusSafe
+                : LockrColors.statusWarning,
+            onTap: onTapNo2fa,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _DarkKpiCell(
+            icon: Icons.content_copy_rounded,
+            label: 'Reused',
+            value: '$reusedCount',
+            subtitle: reusedCount == 0 ? 'All unique' : 'Duplicates found',
+            badge: reusedCount == 0 ? 'SAFE' : 'RISK',
+            badgeColor: reusedCount == 0
+                ? LockrColors.statusSafe
+                : LockrColors.statusDanger,
+            onTap: onTapReused,
+          ),
+        ),
+      ],
+    );
+
+    return Column(
+      mainAxisSize: expandVertically ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        if (expandVertically)
+          Expanded(child: topRow)
+        else
+          SizedBox(height: 148, child: topRow),
+        const SizedBox(height: 12),
+        if (expandVertically)
+          Expanded(child: bottomRow)
+        else
+          SizedBox(height: 148, child: bottomRow),
       ],
     );
   }
@@ -3149,7 +3159,7 @@ class _FinovoActivityTableCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 16),
                 SizedBox(
-                  width: 84,
+                  width: 118,
                   child: Text(
                     'STATUS',
                     textAlign: TextAlign.right,
@@ -3272,7 +3282,7 @@ class _FinovoActivityTableCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 16),
                           SizedBox(
-                            width: 84,
+                            width: 118,
                             child: Align(
                               alignment: Alignment.centerRight,
                               child: Container(
