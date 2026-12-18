@@ -11,6 +11,7 @@ import '../../../core/security/clipboard_manager.dart';
 import '../../../core/security/vault_session_controller.dart';
 import '../../../core/theme/lockr_theme.dart';
 import '../../vault/data/vault_repository.dart';
+import '../../vault/presentation/credential_form_dialog.dart';
 import '../../vault/presentation/vault_filter_provider.dart';
 
 /// Finovo-inspired Black & Sunset Orange 3-Row Security Dashboard.
@@ -120,6 +121,17 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
   void dispose() {
     _copiedTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _openAddCredentialDialog() async {
+    final repo = widget.vaultRepo;
+    if (repo == null) return;
+    final draft = await showDialog<CredentialDraft>(
+      context: context,
+      builder: (_) => CredentialFormDialog(categories: widget.categories),
+    );
+    if (draft == null) return;
+    await repo.createCredential(draft);
   }
 
   Future<void> _copyQuickCredential(Credential cred) async {
@@ -593,10 +605,22 @@ class _FinovoDashboardBodyState extends ConsumerState<_FinovoDashboardBody> {
                 strongCount: strongCount,
                 fairCount: fairCount,
                 weakCount: weakCount,
-                onAddAccount: () => context.go('/vault'),
+                onAddAccount: _openAddCredentialDialog,
+                onViewAllVault: () => context.go('/vault'),
                 onGenerate: () => context.go('/generator'),
-                onAuditWeak: () =>
-                    widget.onSelectAuditFilter(VaultAuditFilter.weak),
+                onAuditWeak: () {
+                  if (weakCount > 0) {
+                    widget.onSelectAuditFilter(VaultAuditFilter.weak);
+                  } else if (reusedCount > 0) {
+                    widget.onSelectAuditFilter(VaultAuditFilter.reused);
+                  } else {
+                    context.go('/hub');
+                  }
+                },
+                onOpenSettings: () => context.go('/settings'),
+                onOpenHub: () => context.go('/hub'),
+                onLockVault: () =>
+                    ref.read(vaultSessionProvider.notifier).lockVault(),
               );
 
               final kpiQuad = _FinovoKpiQuad(
@@ -768,8 +792,12 @@ class _FinovoScoreHeroCard extends StatefulWidget {
     required this.fairCount,
     required this.weakCount,
     required this.onAddAccount,
+    required this.onViewAllVault,
     required this.onGenerate,
     required this.onAuditWeak,
+    required this.onOpenSettings,
+    required this.onOpenHub,
+    required this.onLockVault,
   });
 
   final int score;
@@ -778,8 +806,12 @@ class _FinovoScoreHeroCard extends StatefulWidget {
   final int fairCount;
   final int weakCount;
   final VoidCallback onAddAccount;
+  final VoidCallback onViewAllVault;
   final VoidCallback onGenerate;
   final VoidCallback onAuditWeak;
+  final VoidCallback onOpenSettings;
+  final VoidCallback onOpenHub;
+  final VoidCallback onLockVault;
 
   @override
   State<_FinovoScoreHeroCard> createState() => _FinovoScoreHeroCardState();
@@ -1041,13 +1073,13 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                Icons.north_east_rounded,
-                                size: 15,
+                                Icons.add_rounded,
+                                size: 16,
                                 color: LockrColors.warmStoneDark,
                               ),
-                              SizedBox(width: 6),
+                              SizedBox(width: 5),
                               Text(
-                                'Add Account',
+                                'Add Login',
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
@@ -1068,15 +1100,91 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                         label: 'Audit',
                         onTap: widget.onAuditWeak,
                       ),
-                      InkWell(
-                        onTap: widget.onAddAccount,
-                        borderRadius: BorderRadius.circular(11),
+                      PopupMenuButton<String>(
+                        tooltip: 'More vault actions',
+                        color: LockrColors.surfaceElevated,
+                        offset: const Offset(0, 44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: const BorderSide(
+                            color: LockrColors.borderStrong,
+                          ),
+                        ),
+                        onSelected: (value) {
+                          if (value == 'backup' || value == 'csv') {
+                            widget.onOpenSettings();
+                          } else if (value == 'hub') {
+                            widget.onOpenHub();
+                          } else if (value == 'lock') {
+                            widget.onLockVault();
+                          }
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(
+                            value: 'backup',
+                            child: Row(
+                              children: [
+                                Icon(Icons.download_outlined, size: 16),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Export .lockr Backup',
+                                  style: TextStyle(fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'csv',
+                            child: Row(
+                              children: [
+                                Icon(Icons.table_chart_outlined, size: 16),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Import CSV',
+                                  style: TextStyle(fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'hub',
+                            child: Row(
+                              children: [
+                                Icon(Icons.verified_user_outlined, size: 16),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Security Checklist',
+                                  style: TextStyle(fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuDivider(),
+                          PopupMenuItem(
+                            value: 'lock',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.lock_outline,
+                                  size: 16,
+                                  color: LockrColors.orangeLight,
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Lock Vault Now',
+                                  style: TextStyle(fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         child: Container(
                           width: 38,
                           height: 38,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: LockrColors.pureWhite.withValues(alpha: 0.06),
+                            color:
+                                LockrColors.pureWhite.withValues(alpha: 0.06),
                             borderRadius: BorderRadius.circular(11),
                             border: Border.all(
                               color:
@@ -1125,7 +1233,7 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                       ),
                       const Spacer(),
                       InkWell(
-                        onTap: widget.onAddAccount,
+                        onTap: widget.onViewAllVault,
                         borderRadius: BorderRadius.circular(6),
                         child: const Padding(
                           padding: EdgeInsets.symmetric(
