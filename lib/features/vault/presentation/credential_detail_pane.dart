@@ -875,7 +875,7 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
             ),
           ],
 
-          // 5. Collapsible Password History (Last 5)
+          // 5. Collapsible Password History (Clean Hairline Rows + Pill Actions)
           if (repo != null) ...[
             const SizedBox(height: 16),
             StreamBuilder<List<PasswordHistory>>(
@@ -885,6 +885,7 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                 return Container(
                   decoration: _cardDecoration(),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       InkWell(
                         onTap: () => setState(
@@ -894,29 +895,39 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 22,
-                            vertical: 16,
+                            vertical: 18,
                           ),
                           child: Row(
                             children: [
-                              const Icon(
-                                Icons.history_rounded,
-                                size: 17,
-                                color: LockrColors.orangeLight,
-                              ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                'Password History',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: LockrColors.pureWhite,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Password History',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        color: LockrColors.pureWhite,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      history.isEmpty
+                                          ? 'Stores up to 5 previous encrypted passwords'
+                                          : '${history.length} of 5 rotated passwords stored encrypted',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: LockrColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
+                                  horizontal: 9,
+                                  vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
                                   color: LockrColors.surfaceElevated,
@@ -927,11 +938,11 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                                   '${history.length}/5',
                                   style: LockrText.mono(
                                     fontSize: 10,
-                                    color: LockrColors.textSecondary,
+                                    color: LockrColors.textPrimary,
                                   ),
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 10),
                               Icon(
                                 _historyExpanded
                                     ? Icons.expand_less_rounded
@@ -944,12 +955,17 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                         ),
                       ),
                       if (_historyExpanded) ...[
-                        const Divider(height: 1),
+                        Divider(
+                          height: 1,
+                          indent: 22,
+                          endIndent: 22,
+                          color: LockrColors.border.withValues(alpha: 0.6),
+                        ),
                         if (history.isEmpty)
                           const Padding(
-                            padding: EdgeInsets.all(20),
+                            padding: EdgeInsets.fromLTRB(22, 16, 22, 20),
                             child: Text(
-                              'No previous passwords recorded yet. Updating this password automatically stores up to 5 encrypted versions.',
+                              'No previous passwords recorded yet. Updating this password automatically saves up to 5 encrypted versions.',
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: LockrColors.textSecondary,
@@ -959,7 +975,7 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                           )
                         else
                           Padding(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.fromLTRB(22, 4, 22, 10),
                             child: Column(
                               children: history.asMap().entries.map((entryMap) {
                                 final idx = entryMap.key;
@@ -967,79 +983,95 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                                 final clear = _revealedHistory[entry.id];
                                 final histCopied =
                                     _recentlyCopiedKey == 'hist-${entry.id}';
-                                return Padding(
-                                  padding: EdgeInsets.only(
-                                    bottom: idx < history.length - 1 ? 8 : 0,
-                                  ),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 10,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: LockrColors.surfaceSubtle,
-                                      borderRadius: BorderRadius.circular(10),
-                                      border:
-                                          Border.all(color: LockrColors.border),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                clear ?? '••••••••••••',
-                                                style: LockrText.mono(
-                                                  fontSize: 12.5,
-                                                  color: LockrColors.pureWhite,
-                                                ),
+                                return Column(
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 13,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          SizedBox(
+                                            width: 24,
+                                            child: Text(
+                                              '#${idx + 1}',
+                                              style: LockrText.mono(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: LockrColors.textMuted,
                                               ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                _formatDate(entry.changedAt),
-                                                style: LockrText.mono(
-                                                  fontSize: 10,
-                                                  color: LockrColors.textMuted,
-                                                ),
-                                              ),
-                                            ],
+                                            ),
                                           ),
-                                        ),
-                                        _SquareActionButton(
-                                          tooltip:
-                                              clear != null ? 'Hide' : 'Reveal',
-                                          icon: clear != null
-                                              ? Icons.visibility_off_outlined
-                                              : Icons.visibility_outlined,
-                                          onTap: () =>
-                                              _toggleHistoryReveal(entry),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        _SquareActionButton(
-                                          tooltip: 'Copy previous password',
-                                          icon: histCopied
-                                              ? Icons.check_rounded
-                                              : Icons.copy_rounded,
-                                          iconColor: histCopied
-                                              ? LockrColors.statusSafe
-                                              : LockrColors.textSecondary,
-                                          onTap: () async {
-                                            final val = clear ??
-                                                await repo
-                                                    .decryptHistoryPassword(
-                                                        entry);
-                                            await _copySecret(
-                                              val,
-                                              label: 'Previous Password',
-                                              feedbackKey: 'hist-${entry.id}',
-                                            );
-                                          },
-                                        ),
-                                      ],
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                SelectableText(
+                                                  clear ?? '••••••••••••',
+                                                  style: LockrText.mono(
+                                                    fontSize: 13.5,
+                                                    color:
+                                                        LockrColors.pureWhite,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  _formatDate(entry.changedAt),
+                                                  style: LockrText.mono(
+                                                    fontSize: 10.5,
+                                                    color: LockrColors
+                                                        .textSecondary,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          _FieldPillButton(
+                                            icon: clear != null
+                                                ? Icons.visibility_off_outlined
+                                                : Icons.visibility_outlined,
+                                            label: clear != null
+                                                ? 'Hide'
+                                                : 'Reveal',
+                                            onTap: () =>
+                                                _toggleHistoryReveal(entry),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          _FieldPillButton(
+                                            icon: histCopied
+                                                ? Icons.check_rounded
+                                                : Icons.copy_rounded,
+                                            label: histCopied
+                                                ? 'Copied'
+                                                : 'Copy',
+                                            accentColor: histCopied
+                                                ? LockrColors.statusSafe
+                                                : null,
+                                            onTap: () async {
+                                              final val = clear ??
+                                                  await repo
+                                                      .decryptHistoryPassword(
+                                                          entry);
+                                              await _copySecret(
+                                                val,
+                                                label: 'Previous Password',
+                                                feedbackKey: 'hist-${entry.id}',
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
+                                    if (idx < history.length - 1)
+                                      Divider(
+                                        height: 1,
+                                        color: LockrColors.border
+                                            .withValues(alpha: 0.55),
+                                      ),
+                                  ],
                                 );
                               }).toList(),
                             ),
@@ -1181,13 +1213,11 @@ class _SquareActionButton extends StatelessWidget {
     required this.tooltip,
     required this.icon,
     required this.onTap,
-    this.iconColor,
   });
 
   final String tooltip;
   final IconData icon;
   final VoidCallback? onTap;
-  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1208,7 +1238,7 @@ class _SquareActionButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 16,
-            color: iconColor ?? LockrColors.textSecondary,
+            color: LockrColors.textSecondary,
           ),
         ),
       ),
