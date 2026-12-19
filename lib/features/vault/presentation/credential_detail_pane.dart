@@ -182,10 +182,7 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
         ? cred.title.substring(0, 2).toUpperCase()
         : (cred.title.isNotEmpty ? cred.title.toUpperCase() : '?');
     final passwordCopied = _recentlyCopiedKey == 'password';
-
-    const totalTicks = 24;
-    final activeTicks =
-        ((score / 100.0) * totalTicks).round().clamp(0, totalTicks);
+    final needsRotation = score < 50 || widget.isReused || isAged;
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -681,7 +678,7 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
           ),
           const SizedBox(height: 16),
 
-          // 3. Password Health Card (24-Tick Precision Meter matching Dashboard)
+          // 3. Password Health Card (Sleek Bar + Balanced Metadata & Right-Aligned Action)
           Container(
             padding: const EdgeInsets.all(22),
             decoration: _cardDecoration(),
@@ -720,86 +717,119 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: LockrColors.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: LockrColors.border),
+                const SizedBox(height: 16),
+
+                // Sleek Full-Width Capsule Progress Bar
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: (score / 100.0).clamp(0.04, 1.0),
+                    minHeight: 6,
+                    backgroundColor: LockrColors.border.withValues(alpha: 0.75),
+                    color: strengthColor,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        height: 18,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: List.generate(totalTicks, (i) {
-                            final lit = i < activeTicks;
-                            return Expanded(
-                              child: Container(
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 1.5),
-                                decoration: BoxDecoration(
-                                  color: lit
-                                      ? strengthColor
-                                      : LockrColors.border
-                                          .withValues(alpha: 0.85),
-                                  borderRadius: BorderRadius.circular(3),
+                ),
+                const SizedBox(height: 14),
+
+                // Balanced Metadata Strip (Left) + Right-Aligned Rotate Action
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 14,
+                              color: isAged
+                                  ? LockrColors.orangeLight
+                                  : LockrColors.textMuted,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              daysOld == 0
+                                  ? 'Updated today'
+                                  : 'Updated ${daysOld}d ago',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isAged
+                                    ? LockrColors.orangeLight
+                                    : LockrColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              widget.isReused
+                                  ? Icons.warning_amber_rounded
+                                  : Icons.check_circle_outline_rounded,
+                              size: 14,
+                              color: widget.isReused
+                                  ? LockrColors.statusDanger
+                                  : LockrColors.statusSafe,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              widget.isReused
+                                  ? 'Reused in another login'
+                                  : 'Unique password',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: widget.isReused
+                                    ? LockrColors.statusDanger
+                                    : LockrColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    if (needsRotation)
+                      InkWell(
+                        onTap: widget.onEdit,
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: LockrColors.orangeButtonGradient,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.refresh_rounded,
+                                size: 13.5,
+                                color: LockrColors.warmStoneDark,
+                              ),
+                              SizedBox(width: 5),
+                              Text(
+                                'Rotate Password',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: LockrColors.warmStoneDark,
                                 ),
                               ),
-                            );
-                          }),
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          _DotPill(
-                            label: daysOld == 0
-                                ? 'Updated today'
-                                : 'Updated ${daysOld}d ago',
-                            color: isAged
-                                ? LockrColors.orangeLight
-                                : LockrColors.textSecondary,
-                            showDot: isAged,
-                          ),
-                          if (widget.isReused)
-                            const _DotPill(
-                              label: 'Reused password',
-                              color: LockrColors.statusDanger,
-                            ),
-                          if (score < 50 || widget.isReused || isAged)
-                            InkWell(
-                              onTap: widget.onEdit,
-                              borderRadius: BorderRadius.circular(999),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 11,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: LockrColors.orangeButtonGradient,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: const Text(
-                                  'Rotate Password ›',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: LockrColors.warmStoneDark,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ],
             ),
