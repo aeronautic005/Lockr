@@ -551,7 +551,7 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Balanced Hero Progress Card (Progress + Live Category Strip + Score Boost & CTA)
+            // Hero Progress Card (Top Score/CTA + Progress Bar + 4-Column Category Strip)
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: Container(
@@ -577,20 +577,17 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 20,
-                      ),
+                      padding: const EdgeInsets.all(22),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          // Top Row: Progress Stat (Left) + Score Boost & Add Task CTA (Right)
                           Wrap(
-                            spacing: 20,
-                            runSpacing: 14,
+                            spacing: 16,
+                            runSpacing: 12,
                             alignment: WrapAlignment.spaceBetween,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              // Left: Overall Progress Stat
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
@@ -654,72 +651,8 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
                                   ),
                                 ],
                               ),
-
-                              // Center: Live Category Breakdown Mini-Stats
                               Wrap(
-                                spacing: 18,
-                                runSpacing: 8,
-                                children: const [
-                                  'Passwords',
-                                  'Accounts',
-                                  'Device',
-                                  'Backups',
-                                ].map((cat) {
-                                  final catItems = items
-                                      .where((i) => i.category == cat)
-                                      .toList();
-                                  final catDone = catItems
-                                      .where((i) => i.isCompleted)
-                                      .length;
-                                  final catAll = catItems.length;
-                                  final allDone =
-                                      catAll > 0 && catDone == catAll;
-                                  return InkWell(
-                                    onTap: () => setState(
-                                      () => _checklistCategory =
-                                          _checklistCategory == cat
-                                              ? 'All'
-                                              : cat,
-                                    ),
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                        vertical: 2,
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            cat,
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              color: LockrColors.textSecondary,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            '$catDone/$catAll',
-                                            style: LockrText.mono(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w700,
-                                              color: allDone
-                                                  ? LockrColors.statusSafe
-                                                  : LockrColors.pureWhite,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-
-                              // Right: Score Boost + Radiant Add Task CTA
-                              Wrap(
-                                spacing: 12,
+                                spacing: 14,
                                 runSpacing: 8,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
@@ -792,7 +725,9 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 14),
+
+                          // Full-Width Progress Bar
                           ClipRRect(
                             borderRadius: BorderRadius.circular(999),
                             child: LinearProgressIndicator(
@@ -804,6 +739,114 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
                                   ? LockrColors.statusSafe
                                   : LockrColors.orange,
                             ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Full-Width 4-Column Category Breakdown Strip (matches Dashboard Hero Tiers)
+                          Row(
+                            children: const [
+                              'Passwords',
+                              'Accounts',
+                              'Device',
+                              'Backups',
+                            ].asMap().entries.map((entry) {
+                              final idx = entry.key;
+                              final cat = entry.value;
+                              final catItems = items
+                                  .where((i) => i.category == cat)
+                                  .toList();
+                              final catDone =
+                                  catItems.where((i) => i.isCompleted).length;
+                              final catAll = catItems.length;
+                              final catRatio =
+                                  catAll == 0 ? 0.0 : catDone / catAll;
+                              final allDone = catAll > 0 && catDone == catAll;
+                              final selected = _checklistCategory == cat;
+                              return Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(
+                                    right: idx < 3 ? 10 : 0,
+                                  ),
+                                  child: InkWell(
+                                    onTap: () => setState(
+                                      () => _checklistCategory =
+                                          selected ? 'All' : cat,
+                                    ),
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Container(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        12,
+                                        10,
+                                        12,
+                                        10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: selected
+                                            ? LockrColors.surfaceElevated
+                                            : LockrColors.surfaceSubtle
+                                                .withValues(alpha: 0.72),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: selected
+                                              ? LockrColors.borderStrong
+                                              : LockrColors.pureWhite
+                                                  .withValues(alpha: 0.07),
+                                        ),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  cat,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w600,
+                                                    color:
+                                                        LockrColors.pureWhite,
+                                                  ),
+                                                ),
+                                              ),
+                                              Text(
+                                                '$catDone/$catAll',
+                                                style: LockrText.mono(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: allDone
+                                                      ? LockrColors.statusSafe
+                                                      : LockrColors
+                                                          .textSecondary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 8),
+                                          ClipRRect(
+                                            borderRadius:
+                                                BorderRadius.circular(2),
+                                            child: LinearProgressIndicator(
+                                              value: catRatio,
+                                              minHeight: 2.5,
+                                              backgroundColor: LockrColors
+                                                  .pureWhite
+                                                  .withValues(alpha: 0.07),
+                                              color: allDone
+                                                  ? LockrColors.statusSafe
+                                                  : LockrColors.orange,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
                           ),
                         ],
                       ),
