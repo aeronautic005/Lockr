@@ -18,7 +18,23 @@ class SecurityHubScreen extends ConsumerStatefulWidget {
 class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
   int _activeTab = 0; // 0 = Checklist, 1 = Awareness Tips
   String _checklistCategory = 'All';
+  int _checklistStatus = 0; // 0 = All, 1 = Pending, 2 = Done
   String _tipCategory = 'All';
+
+  Color _categoryAccent(String category) {
+    switch (category) {
+      case 'Passwords':
+        return LockrColors.orange;
+      case 'Accounts':
+        return LockrColors.orangeLight;
+      case 'Device':
+        return const Color(0xFF7FA0D1);
+      case 'Backups':
+        return LockrColors.statusSafe;
+      default:
+        return LockrColors.textSecondary;
+    }
+  }
 
   BoxDecoration _cardDecoration() => BoxDecoration(
         color: LockrColors.surface,
@@ -543,10 +559,17 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
         final pct = (ratio * 100).round();
         final scoreBoost = (ratio * 20).round();
 
-        final categories = ['All', 'Passwords', 'Accounts', 'Device', 'Backups'];
-        final filtered = _checklistCategory == 'All'
+        final categoryFiltered = _checklistCategory == 'All'
             ? items
             : items.where((i) => i.category == _checklistCategory).toList();
+        final filtered = switch (_checklistStatus) {
+          1 => categoryFiltered.where((i) => !i.isCompleted).toList(),
+          2 => categoryFiltered.where((i) => i.isCompleted).toList(),
+          _ => categoryFiltered,
+        };
+        final pendingCount =
+            categoryFiltered.where((i) => !i.isCompleted).length;
+        final doneCount = categoryFiltered.where((i) => i.isCompleted).length;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -857,22 +880,68 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Single Unified Checklist Card (Borderless Hairline Rows)
+            // Single Unified Checklist Card (Clean Header + Status Filter + Hairline Rows)
             Expanded(
               child: Container(
                 decoration: _cardDecoration(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Integrated Category Filter Header
+                    // Clean Card Header with Active Category Context + Status Filter Track
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                      padding: const EdgeInsets.fromLTRB(22, 16, 22, 14),
                       child: Wrap(
                         spacing: 12,
                         runSpacing: 8,
                         alignment: WrapAlignment.spaceBetween,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _checklistCategory == 'All'
+                                    ? 'All Security Tasks'
+                                    : '$_checklistCategory Tasks',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: LockrColors.pureWhite,
+                                ),
+                              ),
+                              if (_checklistCategory != 'All') ...[
+                                const SizedBox(width: 10),
+                                InkWell(
+                                  onTap: () => setState(
+                                      () => _checklistCategory = 'All'),
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: LockrColors.orange
+                                          .withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: LockrColors.orange
+                                            .withValues(alpha: 0.35),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Show all ✕',
+                                      style: LockrText.mono(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                        color: LockrColors.orangeLight,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                           Container(
                             padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
@@ -880,33 +949,31 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(color: LockrColors.border),
                             ),
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: categories.map((cat) {
-                                  final active = _checklistCategory == cat;
-                                  final catCount = cat == 'All'
-                                      ? items.length
-                                      : items
-                                          .where((i) => i.category == cat)
-                                          .length;
-                                  return _CategoryPill(
-                                    label: cat,
-                                    count: catCount,
-                                    active: active,
-                                    onTap: () => setState(
-                                        () => _checklistCategory = cat),
-                                  );
-                                }).toList(),
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '${filtered.where((i) => i.isCompleted).length} of ${filtered.length} done',
-                            style: LockrText.mono(
-                              fontSize: 11,
-                              color: LockrColors.textSecondary,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _CategoryPill(
+                                  label: 'All',
+                                  count: categoryFiltered.length,
+                                  active: _checklistStatus == 0,
+                                  onTap: () =>
+                                      setState(() => _checklistStatus = 0),
+                                ),
+                                _CategoryPill(
+                                  label: 'Pending',
+                                  count: pendingCount,
+                                  active: _checklistStatus == 1,
+                                  onTap: () =>
+                                      setState(() => _checklistStatus = 1),
+                                ),
+                                _CategoryPill(
+                                  label: 'Done',
+                                  count: doneCount,
+                                  active: _checklistStatus == 2,
+                                  onTap: () =>
+                                      setState(() => _checklistStatus = 2),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -919,123 +986,182 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
 
                     // Borderless Hairline Task Rows
                     Expanded(
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, _) => Divider(
-                          height: 1,
-                          indent: 10,
-                          endIndent: 10,
-                          color: LockrColors.border.withValues(alpha: 0.5),
-                        ),
-                        itemBuilder: (context, idx) {
-                          final item = filtered[idx];
-                          final done = item.isCompleted;
-                          return InkWell(
-                            onTap: () => repo.toggleChecklistItem(item),
-                            borderRadius: BorderRadius.circular(10),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 13,
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  AnimatedContainer(
-                                    duration: const Duration(milliseconds: 140),
-                                    width: 22,
-                                    height: 22,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: done
-                                          ? LockrColors.statusSafe
-                                          : Colors.transparent,
-                                      shape: BoxShape.circle,
-                                      border: done
-                                          ? null
-                                          : Border.all(
-                                              color: LockrColors.borderStrong,
-                                              width: 1.5,
-                                            ),
-                                    ),
-                                    child: done
-                                        ? const Icon(
-                                            Icons.check_rounded,
-                                            size: 14,
-                                            color: LockrColors.canvas,
-                                          )
-                                        : null,
+                      child: filtered.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(28),
+                                child: Text(
+                                  _checklistStatus == 2
+                                      ? 'No completed tasks yet — click any task to mark it done.'
+                                      : 'All tasks in this view are complete!',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: LockrColors.textSecondary,
                                   ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
+                                ),
+                              ),
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 6,
+                              ),
+                              itemCount: filtered.length,
+                              separatorBuilder: (_, _) => Divider(
+                                height: 1,
+                                indent: 10,
+                                endIndent: 10,
+                                color:
+                                    LockrColors.border.withValues(alpha: 0.45),
+                              ),
+                              itemBuilder: (context, idx) {
+                                final item = filtered[idx];
+                                final done = item.isCompleted;
+                                final catColor = _categoryAccent(item.category);
+                                return InkWell(
+                                  onTap: () => repo.toggleChecklistItem(item),
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 14,
+                                    ),
+                                    child: Row(
                                       crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                          CrossAxisAlignment.center,
                                       children: [
-                                        Text(
-                                          item.title,
-                                          style: TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: done
-                                                ? FontWeight.w400
-                                                : FontWeight.w500,
+                                        AnimatedContainer(
+                                          duration:
+                                              const Duration(milliseconds: 140),
+                                          width: 21,
+                                          height: 21,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
                                             color: done
-                                                ? LockrColors.textMuted
-                                                : LockrColors.pureWhite,
-                                            decoration: done
-                                                ? TextDecoration.lineThrough
-                                                : null,
+                                                ? LockrColors.statusSafe
+                                                : Colors.transparent,
+                                            shape: BoxShape.circle,
+                                            border: done
+                                                ? null
+                                                : Border.all(
+                                                    color: LockrColors
+                                                        .borderStrong,
+                                                    width: 1.5,
+                                                  ),
+                                          ),
+                                          child: done
+                                              ? const Icon(
+                                                  Icons.check_rounded,
+                                                  size: 13.5,
+                                                  color: LockrColors.canvas,
+                                                )
+                                              : null,
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                item.title,
+                                                style: TextStyle(
+                                                  fontSize: 13.5,
+                                                  fontWeight: done
+                                                      ? FontWeight.w400
+                                                      : FontWeight.w500,
+                                                  color: done
+                                                      ? LockrColors.textMuted
+                                                      : LockrColors.pureWhite,
+                                                ),
+                                              ),
+                                              if (item.description != null &&
+                                                  item.description!
+                                                      .isNotEmpty) ...[
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  item.description!,
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    color: done
+                                                        ? LockrColors.textMuted
+                                                            .withValues(
+                                                                alpha: 0.7)
+                                                        : LockrColors
+                                                            .textSecondary,
+                                                    height: 1.4,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
                                           ),
                                         ),
-                                        if (item.description != null &&
-                                            item.description!.isNotEmpty) ...[
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            item.description!,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: done
-                                                  ? LockrColors.textMuted
-                                                      .withValues(alpha: 0.75)
-                                                  : LockrColors.textSecondary,
-                                              height: 1.4,
+                                        const SizedBox(width: 14),
+                                        if (done) ...[
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: LockrColors.statusSafe
+                                                  .withValues(alpha: 0.14),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Text(
+                                              'Done',
+                                              style: LockrText.mono(
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: LockrColors.statusSafe,
+                                              ),
                                             ),
                                           ),
+                                          const SizedBox(width: 8),
                                         ],
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 3.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: LockrColors.surfaceSubtle,
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                            border: Border.all(
+                                              color: LockrColors.border,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Container(
+                                                width: 5.5,
+                                                height: 5.5,
+                                                decoration: BoxDecoration(
+                                                  color: catColor,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                item.category,
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  color:
+                                                      LockrColors.textSecondary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 3.5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: LockrColors.surfaceSubtle,
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: LockrColors.border,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      item.category,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: LockrColors.textSecondary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
-                          );
-                        },
-                      ),
                     ),
                   ],
                 ),
