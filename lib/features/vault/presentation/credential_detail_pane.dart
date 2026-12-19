@@ -463,53 +463,65 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
           ),
           const SizedBox(height: 16),
 
-          // 2. Credentials & Security Fields Card
+          // 2. Credentials Card (Clean Borderless Hairline-Separated Rows)
           Container(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
             decoration: _cardDecoration(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Row(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Credentials',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: LockrColors.pureWhite,
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Credentials',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: LockrColors.pureWhite,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Encrypted at rest with AES-256-GCM',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: LockrColors.textSecondary,
+                          SizedBox(height: 2),
+                          Text(
+                            'Encrypted at rest with AES-256-GCM',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: LockrColors.textSecondary,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                    ),
+                    const _DotPill(
+                      label: 'LOCAL VAULT',
+                      color: LockrColors.statusSafe,
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
+                Divider(
+                  height: 1,
+                  color: LockrColors.border.withValues(alpha: 0.6),
+                ),
 
                 _RecessedFieldTile(
                   icon: Icons.person_outline_rounded,
-                  label: 'USERNAME / EMAIL',
+                  label: 'Username / Email',
                   value: cred.username,
                   isMono: true,
-                  trailing: _SquareActionButton(
-                    tooltip: 'Copy username',
+                  trailing: _FieldPillButton(
                     icon: _recentlyCopiedKey == 'username'
                         ? Icons.check_rounded
                         : Icons.copy_rounded,
-                    iconColor: _recentlyCopiedKey == 'username'
+                    label:
+                        _recentlyCopiedKey == 'username' ? 'Copied' : 'Copy',
+                    accentColor: _recentlyCopiedKey == 'username'
                         ? LockrColors.statusSafe
-                        : LockrColors.textSecondary,
+                        : null,
                     onTap: () => _copySecret(
                       cred.username,
                       label: 'Username',
@@ -517,11 +529,14 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                Divider(
+                  height: 1,
+                  color: LockrColors.border.withValues(alpha: 0.55),
+                ),
 
                 _RecessedFieldTile(
                   icon: Icons.key_outlined,
-                  label: 'PASSWORD',
+                  label: 'Password',
                   value: _passwordRevealed
                       ? (_decryptedPassword ?? '')
                       : '••••••••••••••••',
@@ -531,10 +546,10 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                     children: [
                       if (_loadingSecrets)
                         const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 8),
+                          padding: EdgeInsets.symmetric(horizontal: 10),
                           child: SizedBox(
-                            width: 16,
-                            height: 16,
+                            width: 15,
+                            height: 15,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               color: LockrColors.orangeLight,
@@ -542,22 +557,20 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                           ),
                         )
                       else
-                        _SquareActionButton(
-                          tooltip: _passwordRevealed
-                              ? 'Hide password'
-                              : 'Reveal password',
+                        _FieldPillButton(
                           icon: _passwordRevealed
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
+                          label: _passwordRevealed ? 'Hide' : 'Reveal',
                           onTap: _toggleRevealPassword,
                         ),
                       const SizedBox(width: 6),
-                      _SquareActionButton(
-                        tooltip: 'Copy password (auto-clears)',
+                      _FieldPillButton(
                         icon: passwordCopied
                             ? Icons.check_rounded
                             : Icons.copy_rounded,
-                        iconColor: passwordCopied
+                        label: passwordCopied ? 'Copied' : 'Copy',
+                        accentColor: passwordCopied
                             ? LockrColors.statusSafe
                             : LockrColors.orangeLight,
                         onTap: _copyPassword,
@@ -568,20 +581,23 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
 
                 if (cred.websiteUrl != null &&
                     cred.websiteUrl!.isNotEmpty) ...[
-                  const SizedBox(height: 10),
+                  Divider(
+                    height: 1,
+                    color: LockrColors.border.withValues(alpha: 0.55),
+                  ),
                   _RecessedFieldTile(
                     icon: Icons.language_rounded,
-                    label: 'WEBSITE URL',
+                    label: 'Website URL',
                     value: cred.websiteUrl!,
                     isMono: true,
-                    trailing: _SquareActionButton(
-                      tooltip: 'Copy URL',
+                    trailing: _FieldPillButton(
                       icon: _recentlyCopiedKey == 'url'
                           ? Icons.check_rounded
                           : Icons.copy_rounded,
-                      iconColor: _recentlyCopiedKey == 'url'
+                      label: _recentlyCopiedKey == 'url' ? 'Copied' : 'Copy',
+                      accentColor: _recentlyCopiedKey == 'url'
                           ? LockrColors.statusSafe
-                          : LockrColors.textSecondary,
+                          : null,
                       onTap: () => _copySecret(
                         cred.websiteUrl!,
                         label: 'Website URL',
@@ -590,68 +606,62 @@ class _CredentialDetailPaneState extends ConsumerState<CredentialDetailPane> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 10),
+                Divider(
+                  height: 1,
+                  color: LockrColors.border.withValues(alpha: 0.55),
+                ),
 
                 // 2FA Protection Toggle Row
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: LockrColors.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: LockrColors.border),
-                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Row(
                     children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: cred.has2faEnabled
-                              ? LockrColors.statusSafe.withValues(alpha: 0.14)
-                              : LockrColors.surfaceElevated,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: cred.has2faEnabled
-                                ? LockrColors.statusSafe.withValues(alpha: 0.3)
-                                : LockrColors.border,
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.verified_user_outlined,
-                          size: 16,
-                          color: cred.has2faEnabled
-                              ? LockrColors.statusSafe
-                              : LockrColors.orangeLight,
-                        ),
+                      Icon(
+                        Icons.verified_user_outlined,
+                        size: 18,
+                        color: cred.has2faEnabled
+                            ? LockrColors.statusSafe
+                            : LockrColors.textSecondary,
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'TWO-FACTOR AUTHENTICATION (2FA)',
-                              style: LockrText.mono(
-                                fontSize: 9.5,
-                                color: LockrColors.textMuted,
-                                letterSpacing: 0.9,
+                            const Text(
+                              'Two-Factor Authentication (2FA)',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: LockrColors.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 3),
-                            Text(
-                              cred.has2faEnabled
-                                  ? 'Protected with 2FA'
-                                  : 'Not enabled yet — recommended',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w500,
-                                color: cred.has2faEnabled
-                                    ? LockrColors.statusSafe
-                                    : LockrColors.orangeLight,
-                              ),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: cred.has2faEnabled
+                                        ? LockrColors.statusSafe
+                                        : LockrColors.orangeLight,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                Text(
+                                  cred.has2faEnabled
+                                      ? 'Protected with 2FA'
+                                      : 'Not enabled yet — recommended',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: cred.has2faEnabled
+                                        ? LockrColors.statusSafe
+                                        : LockrColors.orangeLight,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -1043,36 +1053,21 @@ class _RecessedFieldTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: LockrColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: LockrColors.border),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: LockrColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: LockrColors.border),
-            ),
-            child: Icon(icon, size: 16, color: LockrColors.orangeLight),
-          ),
-          const SizedBox(width: 12),
+          Icon(icon, size: 18, color: LockrColors.textSecondary),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
-                  style: LockrText.mono(
-                    fontSize: 9.5,
-                    color: LockrColors.textMuted,
-                    letterSpacing: 0.9,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: LockrColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -1080,7 +1075,7 @@ class _RecessedFieldTile extends StatelessWidget {
                   value,
                   style: isMono
                       ? LockrText.mono(
-                          fontSize: 13.5,
+                          fontSize: 14,
                           color: LockrColors.pureWhite,
                         )
                       : const TextStyle(
@@ -1091,9 +1086,61 @@ class _RecessedFieldTile extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           trailing,
         ],
+      ),
+    );
+  }
+}
+
+class _FieldPillButton extends StatelessWidget {
+  const _FieldPillButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.accentColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = accentColor ?? LockrColors.textPrimary;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: accentColor != null
+              ? accentColor!.withValues(alpha: 0.12)
+              : LockrColors.surfaceSubtle,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: accentColor != null
+                ? accentColor!.withValues(alpha: 0.3)
+                : LockrColors.border,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13.5, color: fg),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: fg,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
