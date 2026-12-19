@@ -141,7 +141,6 @@ class _AppShellState extends ConsumerState<AppShell>
                         onToggleVaultTree: () => setState(
                           () => _vaultTreeExpanded = !_vaultTreeExpanded,
                         ),
-                        onOpenQuickSearch: _openQuickSearch,
                         onToggleTags: (v) =>
                             setState(() => _showTagsInTree = v),
                         onSelectVaultAll: () {
@@ -350,7 +349,6 @@ class _DesktopSidebar extends StatelessWidget {
     required this.showTags,
     required this.onToggleCollapsed,
     required this.onToggleVaultTree,
-    required this.onOpenQuickSearch,
     required this.onToggleTags,
     required this.onSelectVaultAll,
     required this.onSelectViewMode,
@@ -368,7 +366,6 @@ class _DesktopSidebar extends StatelessWidget {
   final bool showTags;
   final VoidCallback onToggleCollapsed;
   final VoidCallback onToggleVaultTree;
-  final VoidCallback onOpenQuickSearch;
   final ValueChanged<bool> onToggleTags;
   final VoidCallback onSelectVaultAll;
   final ValueChanged<VaultViewMode> onSelectViewMode;
@@ -533,85 +530,9 @@ class _DesktopSidebar extends StatelessWidget {
                 ),
               ],
             ),
-          const SizedBox(height: 16),
-
-          // 2. Full-Pill Quick Search Trigger (Ctrl+K)
-          if (collapsed)
-            Tooltip(
-              message: 'Quick Search (Ctrl+K)',
-              child: InkWell(
-                onTap: onOpenQuickSearch,
-                borderRadius: BorderRadius.circular(999),
-                child: Container(
-                  height: 38,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: LockrColors.canvas,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: LockrColors.border),
-                  ),
-                  child: const Icon(
-                    Icons.search_rounded,
-                    size: 17,
-                    color: LockrColors.textSecondary,
-                  ),
-                ),
-              ),
-            )
-          else
-            InkWell(
-              onTap: onOpenQuickSearch,
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                height: 38,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: LockrColors.canvas,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: LockrColors.border),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.search_rounded,
-                      size: 15,
-                      color: LockrColors.textMuted,
-                    ),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        'Search vault...',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: LockrColors.textMuted,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: LockrColors.surfaceElevated,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: LockrColors.border),
-                      ),
-                      child: Text(
-                        'Ctrl+K',
-                        style: LockrText.mono(
-                          fontSize: 9,
-                          color: LockrColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           const SizedBox(height: 18),
 
-          // 3. Primary Navigation
+          // 2. Primary Navigation
           if (!collapsed) ...[
             Padding(
               padding: const EdgeInsets.only(left: 8, bottom: 8),
