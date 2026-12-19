@@ -184,22 +184,22 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
                       center: const Alignment(0.95, -0.9),
                       radius: 1.35,
                       colors: [
-                        LockrColors.orange.withValues(alpha: 0.22),
-                        LockrColors.orangeDeep.withValues(alpha: 0.07),
+                        LockrColors.orange.withValues(alpha: 0.2),
+                        LockrColors.orangeDeep.withValues(alpha: 0.06),
                         Colors.transparent,
                       ],
-                      stops: const [0.0, 0.42, 1.0],
+                      stops: const [0.0, 0.44, 1.0],
                     ),
                   ),
                 ),
               ),
             ),
             Padding(
-              padding: EdgeInsets.all(widget.isModal ? 18 : 22),
+              padding: EdgeInsets.all(widget.isModal ? 18 : 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Top Status & Entropy Row
+                  // Top Status & Entropy Strip
                   Wrap(
                     spacing: 12,
                     runSpacing: 8,
@@ -211,7 +211,7 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
                         color: strengthColor,
                       ),
                       Wrap(
-                        spacing: 14,
+                        spacing: 16,
                         runSpacing: 6,
                         children: [
                           _MetricChip(
@@ -220,7 +220,7 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
                           ),
                           _MetricChip(
                             icon: Icons.shield_outlined,
-                            text: 'Crack time: ${strength.crackTimeLabel}',
+                            text: strength.crackTimeLabel,
                           ),
                           _MetricChip(
                             icon: Icons.straighten_rounded,
@@ -230,52 +230,22 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
 
-                  // Recessed Syntax-Highlighted Password Readout Well
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: widget.isModal ? 16 : 20,
-                      vertical: widget.isModal ? 18 : 22,
-                    ),
-                    decoration: BoxDecoration(
-                      color: LockrColors.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: LockrColors.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SelectableText.rich(
+                  // Clean Borderless Password Readout + Right-Aligned Primary Actions
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: SelectableText.rich(
                           _buildColoredPasswordSpan(
                             _currentPassword,
-                            fontSize: widget.isModal ? 19 : 25,
+                            fontSize: widget.isModal ? 20 : 28,
                           ),
                           textAlign: TextAlign.left,
                         ),
-                        const SizedBox(height: 16),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: LinearProgressIndicator(
-                            value: (strength.score / 100.0).clamp(0.05, 1.0),
-                            minHeight: 5,
-                            backgroundColor:
-                                LockrColors.border.withValues(alpha: 0.75),
-                            color: strengthColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Action Bar (Primary CTA + Regenerate on left, Presets on right)
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 10,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
+                      ),
+                      const SizedBox(width: 16),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -292,9 +262,7 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
                               icon: justCopiedCurrent
                                   ? Icons.check_rounded
                                   : Icons.copy_rounded,
-                              label: justCopiedCurrent
-                                  ? 'Copied to Clipboard'
-                                  : 'Copy Password',
+                              label: justCopiedCurrent ? 'Copied' : 'Copy',
                               onTap: () => _copy(_currentPassword),
                             ),
                           _GlassActionPill(
@@ -312,55 +280,77 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
                             ),
                         ],
                       ),
-                      // Quick Presets Strip
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          _PresetPill(
-                            label: 'Standard 20',
-                            active: _mode == GeneratorMode.random &&
-                                _randomOpts.length == 20 &&
-                                !_randomOpts.excludeAmbiguous,
-                            onTap: () => _applyPreset(
-                              mode: GeneratorMode.random,
-                              randomOpts:
-                                  const RandomPasswordOptions(length: 20),
-                            ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Sleek Full-Width Strength Hairline
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: (strength.score / 100.0).clamp(0.05, 1.0),
+                      minHeight: 4,
+                      backgroundColor:
+                          LockrColors.border.withValues(alpha: 0.7),
+                      color: strengthColor,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Compact Presets Footer Strip
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'PRESETS',
+                        style: LockrText.mono(
+                          fontSize: 10,
+                          color: LockrColors.textMuted,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                      _PresetPill(
+                        label: 'Standard 20',
+                        active: _mode == GeneratorMode.random &&
+                            _randomOpts.length == 20 &&
+                            !_randomOpts.excludeAmbiguous,
+                        onTap: () => _applyPreset(
+                          mode: GeneratorMode.random,
+                          randomOpts: const RandomPasswordOptions(length: 20),
+                        ),
+                      ),
+                      _PresetPill(
+                        label: 'Ultra 32',
+                        active: _mode == GeneratorMode.random &&
+                            _randomOpts.length == 32,
+                        onTap: () => _applyPreset(
+                          mode: GeneratorMode.random,
+                          randomOpts: const RandomPasswordOptions(length: 32),
+                        ),
+                      ),
+                      _PresetPill(
+                        label: 'Clean 16',
+                        active: _mode == GeneratorMode.random &&
+                            _randomOpts.length == 16 &&
+                            _randomOpts.excludeAmbiguous,
+                        onTap: () => _applyPreset(
+                          mode: GeneratorMode.random,
+                          randomOpts: const RandomPasswordOptions(
+                            length: 16,
+                            excludeAmbiguous: true,
                           ),
-                          _PresetPill(
-                            label: 'Ultra 32',
-                            active: _mode == GeneratorMode.random &&
-                                _randomOpts.length == 32,
-                            onTap: () => _applyPreset(
-                              mode: GeneratorMode.random,
-                              randomOpts:
-                                  const RandomPasswordOptions(length: 32),
-                            ),
-                          ),
-                          _PresetPill(
-                            label: 'Clean 16',
-                            active: _mode == GeneratorMode.random &&
-                                _randomOpts.length == 16 &&
-                                _randomOpts.excludeAmbiguous,
-                            onTap: () => _applyPreset(
-                              mode: GeneratorMode.random,
-                              randomOpts: const RandomPasswordOptions(
-                                length: 16,
-                                excludeAmbiguous: true,
-                              ),
-                            ),
-                          ),
-                          _PresetPill(
-                            label: '5-Word Phrase',
-                            active: _mode == GeneratorMode.passphrase &&
-                                _phraseOpts.wordCount == 5,
-                            onTap: () => _applyPreset(
-                              mode: GeneratorMode.passphrase,
-                              phraseOpts: const PassphraseOptions(wordCount: 5),
-                            ),
-                          ),
-                        ],
+                        ),
+                      ),
+                      _PresetPill(
+                        label: '5-Word Phrase',
+                        active: _mode == GeneratorMode.passphrase &&
+                            _phraseOpts.wordCount == 5,
+                        onTap: () => _applyPreset(
+                          mode: GeneratorMode.passphrase,
+                          phraseOpts: const PassphraseOptions(wordCount: 5),
+                        ),
                       ),
                     ],
                   ),
