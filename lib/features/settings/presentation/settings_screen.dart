@@ -7,11 +7,8 @@ import '../../../core/security/vault_session_controller.dart';
 import '../../../core/theme/lockr_theme.dart';
 import '../data/backup_service.dart';
 
-enum _SettingsSection { security, backup, about }
-
-/// Authentic desktop/mobile Settings experience in Lockr's Black & Sunset Orange
-/// Finovo design with left section navigation rail, segmented controls, and
-/// matte-obsidian modals for Master Password, `.lockr` Backup/Restore, and CSV Import.
+/// Clean single-column vertical Settings screen in Lockr's Black & Sunset Orange
+/// aesthetic with segmented controls, hairline rows, and matte-obsidian modals.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -20,7 +17,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  _SettingsSection _section = _SettingsSection.security;
   String? _statusMessage;
   bool _statusIsError = false;
   bool _busy = false;
@@ -438,319 +434,165 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final backup = ref.watch(backupServiceProvider);
     final isDesktop = MediaQuery.sizeOf(context).width >= 880;
 
-    final navItems = [
-      (
-        section: _SettingsSection.security,
-        icon: Icons.shield_outlined,
-        title: 'Security & Lock',
-        subtitle: 'Timeouts, biometrics & password',
-      ),
-      (
-        section: _SettingsSection.backup,
-        icon: Icons.cloud_sync_outlined,
-        title: 'Backup & Import',
-        subtitle: 'Encrypted .lockr & CSV import',
-      ),
-      (
-        section: _SettingsSection.about,
-        icon: Icons.verified_user_outlined,
-        title: 'About & Crypto',
-        subtitle: 'Zero-knowledge specifications',
-      ),
-    ];
-
-    final activePane = switch (_section) {
-      _SettingsSection.security => _buildSecurityPane(
-          session: session,
-          autoLockMinutes: header?.autoLockMinutes ?? 5,
-          clipboardClearSeconds: header?.clipboardClearSeconds ?? 30,
-          biometricsEnabled: header?.biometricsEnabled ?? false,
-          notifier: notifier,
-        ),
-      _SettingsSection.backup => _buildBackupPane(backup),
-      _SettingsSection.about => _buildAboutPane(),
-    };
-
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         isDesktop ? 28 : 16,
         22,
         isDesktop ? 28 : 16,
-        isDesktop ? 22 : 12,
+        32,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // 1. Unified Single-Row Top Header
-          Wrap(
-            spacing: 14,
-            runSpacing: 12,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 820),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              // 1. Unified Single-Row Top Header
+              Wrap(
+                spacing: 14,
+                runSpacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(
-                    'Settings',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: LockrColors.pureWhite,
-                      letterSpacing: -0.4,
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Manage vault protection, encrypted backups, and security preferences',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: LockrColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              InkWell(
-                onTap: () => notifier.lockVault(),
-                borderRadius: BorderRadius.circular(999),
-                child: Container(
-                  height: 38,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: LockrColors.surface,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: LockrColors.border),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.lock_outline_rounded,
-                        size: 15,
-                        color: LockrColors.orangeLight,
-                      ),
-                      SizedBox(width: 7),
-                      Text(
-                        'Lock Vault Now',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: LockrColors.pureWhite,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          // Status Toast Banner (when export/import/password change completes)
-          if (_statusMessage != null) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: (_statusIsError
-                        ? LockrColors.statusDanger
-                        : LockrColors.statusSafe)
-                    .withValues(alpha: 0.13),
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(
-                  color: (_statusIsError
-                          ? LockrColors.statusDanger
-                          : LockrColors.statusSafe)
-                      .withValues(alpha: 0.35),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    _statusIsError
-                        ? Icons.error_outline_rounded
-                        : Icons.check_circle_outline_rounded,
-                    size: 17,
-                    color: _statusIsError
-                        ? LockrColors.statusDanger
-                        : LockrColors.statusSafe,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      _statusMessage!,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: LockrColors.pureWhite,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => setState(() => _statusMessage = null),
-                    constraints: const BoxConstraints(
-                      minWidth: 28,
-                      minHeight: 28,
-                    ),
-                    padding: EdgeInsets.zero,
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 15,
-                      color: LockrColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // Mobile Section Switcher
-          if (!isDesktop) ...[
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: LockrColors.surface,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: LockrColors.border),
-              ),
-              child: Row(
-                children: navItems
-                    .map(
-                      (item) => Expanded(
-                        child: _SegmentChoice(
-                          label: item.title.split(' ').first,
-                          active: _section == item.section,
-                          onTap: () => setState(() => _section = item.section),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // 2. Real Desktop 2-Column Settings Workspace (250px Nav Rail + Right Content)
-          Expanded(
-            child: isDesktop
-                ? Row(
+                  const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Left Settings Navigation Rail
-                      SizedBox(
-                        width: 256,
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: _cardDecoration(),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: navItems.map((item) {
-                              final active = _section == item.section;
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: InkWell(
-                                  onTap: () =>
-                                      setState(() => _section = item.section),
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: Container(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      8,
-                                      11,
-                                      12,
-                                      11,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: active
-                                          ? LockrColors.surfaceElevated
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        AnimatedContainer(
-                                          duration:
-                                              const Duration(milliseconds: 150),
-                                          width: 3,
-                                          height: active ? 22 : 0,
-                                          margin:
-                                              const EdgeInsets.only(right: 10),
-                                          decoration: BoxDecoration(
-                                            gradient:
-                                                LockrColors.orangeGradient,
-                                            borderRadius:
-                                                BorderRadius.circular(99),
-                                          ),
-                                        ),
-                                        Icon(
-                                          item.icon,
-                                          size: 17,
-                                          color: active
-                                              ? LockrColors.orangeLight
-                                              : LockrColors.textSecondary,
-                                        ),
-                                        const SizedBox(width: 11),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                item.title,
-                                                style: TextStyle(
-                                                  fontSize: 13,
-                                                  fontWeight: active
-                                                      ? FontWeight.w600
-                                                      : FontWeight.w500,
-                                                  color: active
-                                                      ? LockrColors.pureWhite
-                                                      : LockrColors.textPrimary,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 1),
-                                              Text(
-                                                item.subtitle,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 11,
-                                                  color:
-                                                      LockrColors.textSecondary,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
+                      Text(
+                        'Settings',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: LockrColors.pureWhite,
+                          letterSpacing: -0.4,
                         ),
                       ),
-                      const SizedBox(width: 20),
-                      // Right Focused Settings Content
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.only(bottom: 24),
-                          child: Align(
-                            alignment: Alignment.topLeft,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 780),
-                              child: activePane,
-                            ),
-                          ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Manage vault protection, encrypted backups, and security preferences',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: LockrColors.textSecondary,
                         ),
                       ),
                     ],
-                  )
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    child: activePane,
                   ),
+                  InkWell(
+                    onTap: () => notifier.lockVault(),
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      height: 38,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        color: LockrColors.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: LockrColors.border),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            size: 15,
+                            color: LockrColors.orangeLight,
+                          ),
+                          SizedBox(width: 7),
+                          Text(
+                            'Lock Vault Now',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              color: LockrColors.pureWhite,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+
+              // Status Toast Banner
+              if (_statusMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: (_statusIsError
+                            ? LockrColors.statusDanger
+                            : LockrColors.statusSafe)
+                        .withValues(alpha: 0.13),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: (_statusIsError
+                              ? LockrColors.statusDanger
+                              : LockrColors.statusSafe)
+                          .withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _statusIsError
+                            ? Icons.error_outline_rounded
+                            : Icons.check_circle_outline_rounded,
+                        size: 17,
+                        color: _statusIsError
+                            ? LockrColors.statusDanger
+                            : LockrColors.statusSafe,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _statusMessage!,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: LockrColors.pureWhite,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => setState(() => _statusMessage = null),
+                        constraints: const BoxConstraints(
+                          minWidth: 28,
+                          minHeight: 28,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 15,
+                          color: LockrColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
+
+              // 2. Security & Lock Section
+              _buildSecurityPane(
+                session: session,
+                autoLockMinutes: header?.autoLockMinutes ?? 5,
+                clipboardClearSeconds: header?.clipboardClearSeconds ?? 30,
+                biometricsEnabled: header?.biometricsEnabled ?? false,
+                notifier: notifier,
+              ),
+              const SizedBox(height: 16),
+
+              // 3. Backup & Import Section
+              if (backup != null) ...[
+                _buildBackupPane(backup),
+                const SizedBox(height: 16),
+              ],
+
+              // 4. Zero-Knowledge Security Architecture Section
+              _buildAboutPane(),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
