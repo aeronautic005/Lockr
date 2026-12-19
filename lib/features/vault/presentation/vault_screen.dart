@@ -321,7 +321,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // 1. Unified Top Header Bar (Matches Dashboard Aesthetic)
+                      // 1. Unified Single-Row Top Bar (Title + Segmented Filters + Search Pill)
                       Wrap(
                         spacing: 14,
                         runSpacing: 12,
@@ -343,29 +343,8 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                                       letterSpacing: -0.4,
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: LockrColors.surfaceElevated,
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: LockrColors.border,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '${filtered.length} ${filtered.length == 1 ? 'account' : 'accounts'}',
-                                      style: LockrText.mono(
-                                        fontSize: 10.5,
-                                        color: LockrColors.textPrimary,
-                                      ),
-                                    ),
-                                  ),
                                   if (hasActiveFilter) ...[
-                                    const SizedBox(width: 8),
+                                    const SizedBox(width: 10),
                                     InkWell(
                                       onTap: () {
                                         _searchController.clear();
@@ -390,7 +369,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                                           ),
                                         ),
                                         child: Text(
-                                          'Reset filters ✕',
+                                          'Reset ✕',
                                           style: LockrText.mono(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w600,
@@ -402,196 +381,167 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                                   ],
                                 ],
                               ),
-                              const SizedBox(height: 3),
+                              const SizedBox(height: 2),
                               Text(
                                 '${activeCreds.length} encrypted logins · $strongCount strong · $weakCount weak',
                                 style: const TextStyle(
-                                  fontSize: 12.5,
+                                  fontSize: 12,
                                   color: LockrColors.textSecondary,
                                 ),
                               ),
                             ],
                           ),
 
-                          // Full-Pill Search Bar
-                          SizedBox(
-                            width: isDesktop ? 320 : 240,
-                            height: 40,
-                            child: TextField(
-                              controller: _searchController,
-                              onChanged: (q) => ref
-                                  .read(vaultFilterProvider.notifier)
-                                  .setSearchQuery(q),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: LockrColors.pureWhite,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: 'Search accounts, emails, tags...',
-                                hintStyle: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: LockrColors.textMuted,
-                                ),
-                                filled: true,
-                                fillColor: LockrColors.surface,
-                                prefixIcon: const Icon(
-                                  Icons.search_rounded,
-                                  size: 17,
-                                  color: LockrColors.textSecondary,
-                                ),
-                                suffixIcon: filter.searchQuery.isNotEmpty
-                                    ? IconButton(
-                                        onPressed: () {
-                                          _searchController.clear();
-                                          ref
-                                              .read(vaultFilterProvider
-                                                  .notifier)
-                                              .setSearchQuery('');
-                                        },
-                                        icon: const Icon(
-                                          Icons.close_rounded,
-                                          size: 15,
-                                          color: LockrColors.textMuted,
-                                        ),
-                                      )
-                                    : null,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 0,
-                                ),
-                                enabledBorder: OutlineInputBorder(
+                          // Right Controls: Segmented Audit Pill Track + Full-Pill Search
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Container(
+                                height: 40,
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: LockrColors.surface,
                                   borderRadius: BorderRadius.circular(999),
-                                  borderSide: const BorderSide(
-                                    color: LockrColors.border,
+                                  border: Border.all(color: LockrColors.border),
+                                ),
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _AuditSegmentPill(
+                                        label: 'All',
+                                        count: activeCreds.length,
+                                        active: filter.auditFilter ==
+                                            VaultAuditFilter.none,
+                                        onTap: () => ref
+                                            .read(vaultFilterProvider.notifier)
+                                            .selectAuditFilter(
+                                                VaultAuditFilter.none),
+                                      ),
+                                      _AuditSegmentPill(
+                                        label: 'Weak',
+                                        count: weakCount,
+                                        dotColor: weakCount > 0
+                                            ? LockrColors.statusDanger
+                                            : null,
+                                        active: filter.auditFilter ==
+                                            VaultAuditFilter.weak,
+                                        onTap: () => ref
+                                            .read(vaultFilterProvider.notifier)
+                                            .selectAuditFilter(
+                                                VaultAuditFilter.weak),
+                                      ),
+                                      _AuditSegmentPill(
+                                        label: 'Reused',
+                                        count: reusedCount,
+                                        dotColor: reusedCount > 0
+                                            ? LockrColors.statusDanger
+                                            : null,
+                                        active: filter.auditFilter ==
+                                            VaultAuditFilter.reused,
+                                        onTap: () => ref
+                                            .read(vaultFilterProvider.notifier)
+                                            .selectAuditFilter(
+                                                VaultAuditFilter.reused),
+                                      ),
+                                      _AuditSegmentPill(
+                                        label: 'Aged',
+                                        count: agedCount,
+                                        dotColor: agedCount > 0
+                                            ? LockrColors.orangeLight
+                                            : null,
+                                        active: filter.auditFilter ==
+                                            VaultAuditFilter.aged,
+                                        onTap: () => ref
+                                            .read(vaultFilterProvider.notifier)
+                                            .selectAuditFilter(
+                                                VaultAuditFilter.aged),
+                                      ),
+                                      _AuditSegmentPill(
+                                        label: 'No 2FA',
+                                        count: no2faCount,
+                                        dotColor: no2faCount > 0
+                                            ? LockrColors.orangeLight
+                                            : null,
+                                        active: filter.auditFilter ==
+                                            VaultAuditFilter.missing2fa,
+                                        onTap: () => ref
+                                            .read(vaultFilterProvider.notifier)
+                                            .selectAuditFilter(
+                                                VaultAuditFilter.missing2fa),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(999),
-                                  borderSide: const BorderSide(
-                                    color: LockrColors.orange,
-                                  ),
-                                ),
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // 2. Segmented Audit Filter Bar (Full-Width, Zero Clipping)
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              color: LockrColors.surface,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: LockrColors.border),
-                            ),
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _AuditSegmentPill(
-                                    label: 'All',
-                                    count: activeCreds.length,
-                                    active: filter.auditFilter ==
-                                        VaultAuditFilter.none,
-                                    onTap: () => ref
-                                        .read(vaultFilterProvider.notifier)
-                                        .selectAuditFilter(
-                                            VaultAuditFilter.none),
+                              SizedBox(
+                                width: isDesktop ? 248 : 220,
+                                height: 40,
+                                child: TextField(
+                                  controller: _searchController,
+                                  onChanged: (q) => ref
+                                      .read(vaultFilterProvider.notifier)
+                                      .setSearchQuery(q),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: LockrColors.pureWhite,
                                   ),
-                                  _AuditSegmentPill(
-                                    label: 'Weak',
-                                    count: weakCount,
-                                    dotColor: LockrColors.statusDanger,
-                                    active: filter.auditFilter ==
-                                        VaultAuditFilter.weak,
-                                    onTap: () => ref
-                                        .read(vaultFilterProvider.notifier)
-                                        .selectAuditFilter(
-                                            VaultAuditFilter.weak),
-                                  ),
-                                  _AuditSegmentPill(
-                                    label: 'Reused',
-                                    count: reusedCount,
-                                    dotColor: LockrColors.statusDanger,
-                                    active: filter.auditFilter ==
-                                        VaultAuditFilter.reused,
-                                    onTap: () => ref
-                                        .read(vaultFilterProvider.notifier)
-                                        .selectAuditFilter(
-                                            VaultAuditFilter.reused),
-                                  ),
-                                  _AuditSegmentPill(
-                                    label: 'Aged 6m+',
-                                    count: agedCount,
-                                    dotColor: LockrColors.orangeLight,
-                                    active: filter.auditFilter ==
-                                        VaultAuditFilter.aged,
-                                    onTap: () => ref
-                                        .read(vaultFilterProvider.notifier)
-                                        .selectAuditFilter(
-                                            VaultAuditFilter.aged),
-                                  ),
-                                  _AuditSegmentPill(
-                                    label: 'No 2FA',
-                                    count: no2faCount,
-                                    dotColor: LockrColors.orangeLight,
-                                    active: filter.auditFilter ==
-                                        VaultAuditFilter.missing2fa,
-                                    onTap: () => ref
-                                        .read(vaultFilterProvider.notifier)
-                                        .selectAuditFilter(
-                                            VaultAuditFilter.missing2fa),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (isDesktop)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: LockrColors.surface,
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: LockrColors.border),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: const BoxDecoration(
-                                      color: LockrColors.statusSafe,
-                                      shape: BoxShape.circle,
+                                  decoration: InputDecoration(
+                                    hintText: 'Search vault...',
+                                    hintStyle: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: LockrColors.textMuted,
                                     ),
-                                  ),
-                                  const SizedBox(width: 7),
-                                  Text(
-                                    'AES-256-GCM · ZERO-KNOWLEDGE',
-                                    style: LockrText.mono(
-                                      fontSize: 9.5,
+                                    filled: true,
+                                    fillColor: LockrColors.surface,
+                                    prefixIcon: const Icon(
+                                      Icons.search_rounded,
+                                      size: 17,
                                       color: LockrColors.textSecondary,
-                                      letterSpacing: 0.7,
+                                    ),
+                                    suffixIcon: filter.searchQuery.isNotEmpty
+                                        ? IconButton(
+                                            onPressed: () {
+                                              _searchController.clear();
+                                              ref
+                                                  .read(vaultFilterProvider
+                                                      .notifier)
+                                                  .setSearchQuery('');
+                                            },
+                                            icon: const Icon(
+                                              Icons.close_rounded,
+                                              size: 15,
+                                              color: LockrColors.textMuted,
+                                            ),
+                                          )
+                                        : null,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 0,
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(999),
+                                      borderSide: const BorderSide(
+                                        color: LockrColors.border,
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(999),
+                                      borderSide: const BorderSide(
+                                        color: LockrColors.orange,
+                                      ),
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
+                            ],
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
 
                       // 3. Bento 2-Column Workspace (Accounts List Card + Detail Inspector)
                       Expanded(
