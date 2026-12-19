@@ -551,7 +551,7 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Hero Progress Card (Obsidian + Soft Warm Sunset Glow)
+            // Balanced Hero Progress Card (Progress + Live Category Strip + Score Boost & CTA)
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: Container(
@@ -577,21 +577,32 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.all(22),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 20,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Wrap(
-                            spacing: 12,
-                            runSpacing: 10,
+                            spacing: 20,
+                            runSpacing: 14,
                             alignment: WrapAlignment.spaceBetween,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Wrap(
-                                spacing: 12,
-                                runSpacing: 8,
-                                crossAxisAlignment: WrapCrossAlignment.center,
+                              // Left: Overall Progress Stat
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
+                                  const Text(
+                                    'Checklist Progress',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: LockrColors.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment:
@@ -614,113 +625,185 @@ class _SecurityHubScreenState extends ConsumerState<SecurityHubScreen> {
                                           color: LockrColors.textSecondary,
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
-                                      const Text(
-                                        'completed',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: LockrColors.textSecondary,
+                                      const SizedBox(width: 10),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: (ratio >= 1.0
+                                                  ? LockrColors.statusSafe
+                                                  : LockrColors.orange)
+                                              .withValues(alpha: 0.14),
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          '$pct%',
+                                          style: LockrText.mono(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: ratio >= 1.0
+                                                ? LockrColors.statusSafe
+                                                : LockrColors.orangeLight,
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
+                                ],
+                              ),
+
+                              // Center: Live Category Breakdown Mini-Stats
+                              Wrap(
+                                spacing: 18,
+                                runSpacing: 8,
+                                children: const [
+                                  'Passwords',
+                                  'Accounts',
+                                  'Device',
+                                  'Backups',
+                                ].map((cat) {
+                                  final catItems = items
+                                      .where((i) => i.category == cat)
+                                      .toList();
+                                  final catDone = catItems
+                                      .where((i) => i.isCompleted)
+                                      .length;
+                                  final catAll = catItems.length;
+                                  final allDone =
+                                      catAll > 0 && catDone == catAll;
+                                  return InkWell(
+                                    onTap: () => setState(
+                                      () => _checklistCategory =
+                                          _checklistCategory == cat
+                                              ? 'All'
+                                              : cat,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: LockrColors.orange
-                                          .withValues(alpha: 0.14),
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: LockrColors.orange
-                                            .withValues(alpha: 0.3),
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                        vertical: 2,
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            cat,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: LockrColors.textSecondary,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            '$catDone/$catAll',
+                                            style: LockrText.mono(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                              color: allDone
+                                                  ? LockrColors.statusSafe
+                                                  : LockrColors.pureWhite,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    child: Text(
-                                      '+$scoreBoost / 20 SCORE PTS',
-                                      style: LockrText.mono(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: LockrColors.orangeLight,
+                                  );
+                                }).toList(),
+                              ),
+
+                              // Right: Score Boost + Radiant Add Task CTA
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Text(
+                                        'Score Boost',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: LockrColors.textSecondary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '+$scoreBoost / 20 pts',
+                                        style: LockrText.mono(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: LockrColors.orangeLight,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  InkWell(
+                                    onTap: () => _openAddTaskDialog(repo),
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: Container(
+                                      height: 36,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 15,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient:
+                                            LockrColors.orangeButtonGradient,
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: LockrColors.orange
+                                                .withValues(alpha: 0.24),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.add_rounded,
+                                            size: 16,
+                                            color: LockrColors.warmStoneDark,
+                                          ),
+                                          SizedBox(width: 5),
+                                          Text(
+                                            'Add Task',
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: LockrColors.warmStoneDark,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                              InkWell(
-                                onTap: () => _openAddTaskDialog(repo),
-                                borderRadius: BorderRadius.circular(999),
-                                child: Container(
-                                  height: 36,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 15,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    gradient: LockrColors.orangeButtonGradient,
-                                    borderRadius: BorderRadius.circular(999),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: LockrColors.orange
-                                            .withValues(alpha: 0.24),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.add_rounded,
-                                        size: 16,
-                                        color: LockrColors.warmStoneDark,
-                                      ),
-                                      SizedBox(width: 5),
-                                      Text(
-                                        'Add Task',
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: LockrColors.warmStoneDark,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
                             ],
                           ),
                           const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(999),
-                                  child: LinearProgressIndicator(
-                                    value: ratio,
-                                    minHeight: 6,
-                                    backgroundColor: LockrColors.border
-                                        .withValues(alpha: 0.75),
-                                    color: ratio >= 1.0
-                                        ? LockrColors.statusSafe
-                                        : LockrColors.orange,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                '$pct%',
-                                style: LockrText.mono(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: ratio >= 1.0
-                                      ? LockrColors.statusSafe
-                                      : LockrColors.orangeLight,
-                                ),
-                              ),
-                            ],
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: ratio,
+                              minHeight: 5,
+                              backgroundColor:
+                                  LockrColors.border.withValues(alpha: 0.75),
+                              color: ratio >= 1.0
+                                  ? LockrColors.statusSafe
+                                  : LockrColors.orange,
+                            ),
                           ),
                         ],
                       ),
