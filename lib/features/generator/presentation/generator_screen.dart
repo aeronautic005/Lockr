@@ -725,184 +725,276 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
       (val: '.', label: '.'),
       (val: ' ', label: 'Space'),
     ];
+    final sampleWord = _phraseOpts.capitalizeWords ? 'Word' : 'word';
+    final sep = _phraseOpts.separator;
+    final samplePattern = [
+      sampleWord,
+      sampleWord,
+      sampleWord,
+      if (_phraseOpts.appendNumber) '42',
+    ].join(sep);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Passphrase Rules',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: LockrColors.pureWhite,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Passphrase Rules',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: LockrColors.pureWhite,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Diceware words for memorable high entropy',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: LockrColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: LockrColors.orange.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: LockrColors.orange.withValues(alpha: 0.3),
                     ),
                   ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Diceware words for memorable high entropy',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: LockrColors.textSecondary,
+                  child: Text(
+                    '${_phraseOpts.wordCount} WORDS',
+                    style: LockrText.mono(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: LockrColors.orangeLight,
                     ),
                   ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: LockrColors.orange.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: LockrColors.orange.withValues(alpha: 0.3),
                 ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
+            // Silky-Smooth Word Count Slider + Flush Scale Labels
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: LockrColors.orange,
+                inactiveTrackColor: LockrColors.border,
+                thumbColor: LockrColors.pureWhite,
+                overlayColor: LockrColors.orange.withValues(alpha: 0.14),
+                trackHeight: 4,
+                tickMarkShape: SliderTickMarkShape.noTickMark,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
               ),
-              child: Text(
-                '${_phraseOpts.wordCount} WORDS',
-                style: LockrText.mono(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: LockrColors.orangeLight,
+              child: Slider(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                value: _phraseOpts.wordCount.toDouble(),
+                min: 3,
+                max: 8,
+                divisions: 5,
+                onChanged: (v) {
+                  setState(() {
+                    _phraseOpts = _phraseOpts.copyWith(wordCount: v.round());
+                    _currentPassword =
+                        PasswordGenerator.generatePassphrase(_phraseOpts);
+                  });
+                },
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '3',
+                  style:
+                      LockrText.mono(fontSize: 10, color: LockrColors.textMuted),
                 ),
-              ),
+                Text(
+                  'Recommended 5+',
+                  style: LockrText.mono(
+                    fontSize: 10,
+                    color: LockrColors.textSecondary,
+                  ),
+                ),
+                Text(
+                  '8',
+                  style:
+                      LockrText.mono(fontSize: 10, color: LockrColors.textMuted),
+                ),
+              ],
             ),
-          ],
-        ),
-        const SizedBox(height: 14),
-
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: LockrColors.orange,
-            inactiveTrackColor: LockrColors.border,
-            thumbColor: LockrColors.pureWhite,
-            overlayColor: LockrColors.orange.withValues(alpha: 0.14),
-            trackHeight: 4,
-            tickMarkShape: SliderTickMarkShape.noTickMark,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-          ),
-          child: Slider(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            value: _phraseOpts.wordCount.toDouble(),
-            min: 3,
-            max: 8,
-            divisions: 5,
-            onChanged: (v) {
-              setState(() {
-                _phraseOpts = _phraseOpts.copyWith(wordCount: v.round());
-                _currentPassword =
-                    PasswordGenerator.generatePassphrase(_phraseOpts);
-              });
-            },
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // Separator Segmented Pill Row
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Word Separator',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: LockrColors.pureWhite,
-              ),
+            const SizedBox(height: 18),
+            Divider(
+              height: 1,
+              color: LockrColors.border.withValues(alpha: 0.6),
             ),
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: LockrColors.surfaceSubtle,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: LockrColors.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: separators.map((s) {
-                  final active = _phraseOpts.separator == s.val;
-                  return InkWell(
-                    onTap: () {
+            const SizedBox(height: 16),
+
+            // Word Separator Row with Subtitle + Crisp Segmented Pill
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Word Separator',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: LockrColors.pureWhite,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Character placed between words',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: LockrColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: LockrColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: LockrColors.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: separators.map((s) {
+                      final active = _phraseOpts.separator == s.val;
+                      return InkWell(
+                        onTap: () {
+                          setState(() {
+                            _phraseOpts =
+                                _phraseOpts.copyWith(separator: s.val);
+                            _currentPassword =
+                                PasswordGenerator.generatePassphrase(
+                                    _phraseOpts);
+                          });
+                        },
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? LockrColors.surfaceElevated
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: active
+                                  ? LockrColors.borderStrong
+                                  : Colors.transparent,
+                            ),
+                          ),
+                          child: Text(
+                            s.label,
+                            style: LockrText.mono(
+                              fontSize: 11.5,
+                              fontWeight:
+                                  active ? FontWeight.w700 : FontWeight.w400,
+                              color: active
+                                  ? LockrColors.pureWhite
+                                  : LockrColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Side-by-Side Matte Obsidian Toggle Tiles
+            Row(
+              children: [
+                Expanded(
+                  child: _OptionToggleCard(
+                    title: 'Capitalize Words',
+                    sample: 'TitleCase',
+                    value: _phraseOpts.capitalizeWords,
+                    onChanged: (v) {
                       setState(() {
-                        _phraseOpts = _phraseOpts.copyWith(separator: s.val);
+                        _phraseOpts =
+                            _phraseOpts.copyWith(capitalizeWords: v);
                         _currentPassword =
                             PasswordGenerator.generatePassphrase(_phraseOpts);
                       });
                     },
-                    borderRadius: BorderRadius.circular(999),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: active
-                            ? LockrColors.surfaceElevated
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: active
-                              ? LockrColors.borderStrong
-                              : Colors.transparent,
-                        ),
-                      ),
-                      child: Text(
-                        s.label,
-                        style: LockrText.mono(
-                          fontSize: 11.5,
-                          fontWeight:
-                              active ? FontWeight.w700 : FontWeight.w400,
-                          color: active
-                              ? LockrColors.pureWhite
-                              : LockrColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _OptionToggleCard(
+                    title: 'Include Number',
+                    sample: '0–9',
+                    value: _phraseOpts.appendNumber,
+                    onChanged: (v) {
+                      setState(() {
+                        _phraseOpts = _phraseOpts.copyWith(appendNumber: v);
+                        _currentPassword =
+                            PasswordGenerator.generatePassphrase(_phraseOpts);
+                      });
+                    },
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-        const SizedBox(height: 16),
 
-        Row(
+        // Borderless Hairline Format Preview Footer (anchors card flush with Session History)
+        Column(
           children: [
-            Expanded(
-              child: _OptionToggleCard(
-                title: 'Capitalize Words',
-                sample: 'TitleCase',
-                value: _phraseOpts.capitalizeWords,
-                onChanged: (v) {
-                  setState(() {
-                    _phraseOpts = _phraseOpts.copyWith(capitalizeWords: v);
-                    _currentPassword =
-                        PasswordGenerator.generatePassphrase(_phraseOpts);
-                  });
-                },
-              ),
+            const SizedBox(height: 16),
+            Divider(
+              height: 1,
+              color: LockrColors.border.withValues(alpha: 0.6),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _OptionToggleCard(
-                title: 'Include Number',
-                sample: '0–9',
-                value: _phraseOpts.appendNumber,
-                onChanged: (v) {
-                  setState(() {
-                    _phraseOpts = _phraseOpts.copyWith(appendNumber: v);
-                    _currentPassword =
-                        PasswordGenerator.generatePassphrase(_phraseOpts);
-                  });
-                },
-              ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'PATTERN',
+                  style: LockrText.mono(
+                    fontSize: 9.5,
+                    color: LockrColors.textMuted,
+                    letterSpacing: 0.9,
+                  ),
+                ),
+                Text(
+                  samplePattern,
+                  style: LockrText.mono(
+                    fontSize: 11.5,
+                    color: LockrColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
