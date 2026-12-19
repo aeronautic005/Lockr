@@ -579,14 +579,16 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
         ),
         const SizedBox(height: 14),
 
-        // Length Slider
+        // Silky-Smooth Length Slider (Zero noisy division tick dots)
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             activeTrackColor: LockrColors.orange,
             inactiveTrackColor: LockrColors.border,
-            thumbColor: LockrColors.orangePeach,
-            overlayColor: LockrColors.orange.withValues(alpha: 0.16),
+            thumbColor: LockrColors.pureWhite,
+            overlayColor: LockrColors.orange.withValues(alpha: 0.14),
             trackHeight: 4,
+            tickMarkShape: SliderTickMarkShape.noTickMark,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
           ),
           child: Slider(
             value: _randomOpts.length.toDouble(),
@@ -780,9 +782,11 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
           data: SliderTheme.of(context).copyWith(
             activeTrackColor: LockrColors.orange,
             inactiveTrackColor: LockrColors.border,
-            thumbColor: LockrColors.orangePeach,
-            overlayColor: LockrColors.orange.withValues(alpha: 0.16),
+            thumbColor: LockrColors.pureWhite,
+            overlayColor: LockrColors.orange.withValues(alpha: 0.14),
             trackHeight: 4,
+            tickMarkShape: SliderTickMarkShape.noTickMark,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
           ),
           child: Slider(
             value: _phraseOpts.wordCount.toDouble(),
@@ -1338,16 +1342,14 @@ class _OptionToggleCard extends StatelessWidget {
       onTap: () => onChanged(!value),
       borderRadius: BorderRadius.circular(11),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
         decoration: BoxDecoration(
           color: value
-              ? LockrColors.orange.withValues(alpha: 0.08)
+              ? LockrColors.surfaceElevated
               : LockrColors.surfaceSubtle,
           borderRadius: BorderRadius.circular(11),
           border: Border.all(
-            color: value
-                ? LockrColors.orange.withValues(alpha: 0.32)
-                : LockrColors.border,
+            color: value ? LockrColors.borderStrong : LockrColors.border,
           ),
         ),
         child: Row(
@@ -1374,20 +1376,34 @@ class _OptionToggleCard extends StatelessWidget {
                     style: LockrText.mono(
                       fontSize: 11,
                       color: value
-                          ? LockrColors.orangeLight
+                          ? LockrColors.textSecondary
                           : LockrColors.textMuted,
                     ),
                   ),
                 ],
               ),
             ),
-            Transform.scale(
-              scale: 0.85,
-              child: Switch.adaptive(
-                value: value,
-                activeTrackColor: LockrColors.orange,
-                onChanged: onChanged,
+            const SizedBox(width: 8),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: value ? LockrColors.orangeGradient : null,
+                color: value ? null : Colors.transparent,
+                shape: BoxShape.circle,
+                border: value
+                    ? null
+                    : Border.all(color: LockrColors.borderStrong, width: 1.4),
               ),
+              child: value
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 14,
+                      color: LockrColors.warmStoneDark,
+                    )
+                  : null,
             ),
           ],
         ),
