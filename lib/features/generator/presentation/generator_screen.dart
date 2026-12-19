@@ -912,7 +912,7 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
 
   Widget _buildSessionHistoryCard() {
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
       decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -924,20 +924,45 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Session History',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: LockrColors.pureWhite,
-                          ),
+                        Row(
+                          children: [
+                            const Text(
+                              'Session History',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: LockrColors.pureWhite,
+                              ),
+                            ),
+                            if (_recentHistory.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: LockrColors.surfaceElevated,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: LockrColors.border),
+                                ),
+                                child: Text(
+                                  '${_recentHistory.length}/6',
+                                  style: LockrText.mono(
+                                    fontSize: 10,
+                                    color: LockrColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
-                        SizedBox(height: 2),
-                        Text(
+                        const SizedBox(height: 2),
+                        const Text(
                           'Cleared automatically on lock or exit',
                           style: TextStyle(
                             fontSize: 12,
@@ -954,10 +979,10 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
-                          vertical: 4,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: LockrColors.surfaceElevated,
+                          color: LockrColors.surfaceSubtle,
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(color: LockrColors.border),
                         ),
@@ -980,12 +1005,12 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
               ),
               if (_recentHistory.isEmpty)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 34),
+                  padding: EdgeInsets.symmetric(vertical: 38),
                   child: Column(
                     children: [
                       Icon(
                         Icons.history_rounded,
-                        size: 24,
+                        size: 22,
                         color: LockrColors.textMuted,
                       ),
                       SizedBox(height: 10),
@@ -1017,71 +1042,99 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
                   final copied = _copiedValue == item;
                   return Column(
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                item,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: LockrText.mono(
-                                  fontSize: 12.5,
-                                  color: LockrColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            InkWell(
-                              onTap: () => _copy(item),
-                              borderRadius: BorderRadius.circular(999),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: copied
-                                      ? LockrColors.statusSafe
-                                          .withValues(alpha: 0.14)
-                                      : LockrColors.surfaceSubtle,
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: copied
-                                        ? LockrColors.statusSafe
-                                            .withValues(alpha: 0.35)
-                                        : LockrColors.border,
+                      InkWell(
+                        onTap: () => setState(() => _currentPassword = item),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 22,
+                                child: Text(
+                                  '#${idx + 1}',
+                                  style: LockrText.mono(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: LockrColors.textMuted,
                                   ),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Icon(
-                                      copied
-                                          ? Icons.check_rounded
-                                          : Icons.copy_rounded,
-                                      size: 12.5,
-                                      color: copied
-                                          ? LockrColors.statusSafe
-                                          : LockrColors.textSecondary,
+                                    Text.rich(
+                                      _buildColoredPasswordSpan(
+                                        item,
+                                        fontSize: 12.5,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    const SizedBox(width: 4),
+                                    const SizedBox(height: 2),
                                     Text(
-                                      copied ? 'Copied' : 'Copy',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
-                                        color: copied
-                                            ? LockrColors.statusSafe
-                                            : LockrColors.textPrimary,
+                                      '${item.length} chars · tap to restore',
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        color: LockrColors.textMuted,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 10),
+                              InkWell(
+                                onTap: () => _copy(item),
+                                borderRadius: BorderRadius.circular(999),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: copied
+                                        ? LockrColors.statusSafe
+                                            .withValues(alpha: 0.14)
+                                        : LockrColors.surfaceSubtle,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: copied
+                                          ? LockrColors.statusSafe
+                                              .withValues(alpha: 0.35)
+                                          : LockrColors.border,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        copied
+                                            ? Icons.check_rounded
+                                            : Icons.copy_rounded,
+                                        size: 12.5,
+                                        color: copied
+                                            ? LockrColors.statusSafe
+                                            : LockrColors.textSecondary,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        copied ? 'Copied' : 'Copy',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                          color: copied
+                                              ? LockrColors.statusSafe
+                                              : LockrColors.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       if (idx < _recentHistory.length - 1)
@@ -1095,23 +1148,46 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
             ],
           ),
 
-          // Grounded Character Color Legend Footer
-          Container(
-            margin: const EdgeInsets.only(top: 14),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              color: LockrColors.surfaceSubtle,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: LockrColors.border),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _LegendItem(color: LockrColors.pureWhite, label: 'Letters'),
-                _LegendItem(color: Color(0xFF7FA0D1), label: 'Numbers'),
-                _LegendItem(color: LockrColors.orangeLight, label: 'Symbols'),
-              ],
-            ),
+          // Borderless Hairline Character Color Legend Footer
+          Column(
+            children: [
+              const SizedBox(height: 12),
+              Divider(
+                height: 1,
+                color: LockrColors.border.withValues(alpha: 0.6),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'COLOR KEY',
+                    style: LockrText.mono(
+                      fontSize: 9.5,
+                      color: LockrColors.textMuted,
+                      letterSpacing: 0.9,
+                    ),
+                  ),
+                  const Wrap(
+                    spacing: 14,
+                    children: [
+                      _LegendItem(
+                        color: LockrColors.pureWhite,
+                        label: 'Letters',
+                      ),
+                      _LegendItem(
+                        color: Color(0xFF7FA0D1),
+                        label: 'Numbers',
+                      ),
+                      _LegendItem(
+                        color: LockrColors.orangeLight,
+                        label: 'Symbols',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),
