@@ -579,7 +579,7 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
         ),
         const SizedBox(height: 14),
 
-        // Silky-Smooth Length Slider (Zero noisy division tick dots)
+        // Silky-Smooth Length Slider (flush-aligned with 8 and 64 labels)
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             activeTrackColor: LockrColors.orange,
@@ -589,8 +589,10 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
             trackHeight: 4,
             tickMarkShape: SliderTickMarkShape.noTickMark,
             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
           ),
           child: Slider(
+            padding: const EdgeInsets.symmetric(vertical: 8),
             value: _randomOpts.length.toDouble(),
             min: 8,
             max: 64,
@@ -604,28 +606,25 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
             },
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '8',
-                style: LockrText.mono(fontSize: 10, color: LockrColors.textMuted),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '8',
+              style: LockrText.mono(fontSize: 10, color: LockrColors.textMuted),
+            ),
+            Text(
+              'Recommended 16+',
+              style: LockrText.mono(
+                fontSize: 10,
+                color: LockrColors.textSecondary,
               ),
-              Text(
-                'Recommended 16+',
-                style: LockrText.mono(
-                  fontSize: 10,
-                  color: LockrColors.textSecondary,
-                ),
-              ),
-              Text(
-                '64',
-                style: LockrText.mono(fontSize: 10, color: LockrColors.textMuted),
-              ),
-            ],
-          ),
+            ),
+            Text(
+              '64',
+              style: LockrText.mono(fontSize: 10, color: LockrColors.textMuted),
+            ),
+          ],
         ),
         const SizedBox(height: 18),
 
@@ -787,8 +786,10 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
             trackHeight: 4,
             tickMarkShape: SliderTickMarkShape.noTickMark,
             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
           ),
           child: Slider(
+            padding: const EdgeInsets.symmetric(vertical: 8),
             value: _phraseOpts.wordCount.toDouble(),
             min: 3,
             max: 8,
