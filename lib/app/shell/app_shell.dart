@@ -7,6 +7,7 @@ import '../../core/db/app_database.dart';
 import '../../core/security/clipboard_manager.dart';
 import '../../core/security/vault_session_controller.dart';
 import '../../core/theme/lockr_theme.dart';
+import '../../core/widgets/lockr_logo.dart';
 import '../../features/vault/data/vault_repository.dart';
 import '../../features/vault/presentation/vault_filter_provider.dart';
 import 'quick_search_dialog.dart';
@@ -176,23 +177,11 @@ class _AppShellState extends ConsumerState<AppShell>
               : Scaffold(
                   backgroundColor: LockrColors.canvas,
                   appBar: AppBar(
-                    title: Row(
+                    title: const Row(
                       children: [
-                        Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            gradient: LockrColors.orangeGradient,
-                            borderRadius: BorderRadius.circular(7),
-                          ),
-                          child: const Icon(
-                            Icons.shield_outlined,
-                            color: LockrColors.warmStoneDark,
-                            size: 16,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        const Text(
+                        LockrLogoMark(size: 30, showAppIconBox: true),
+                        SizedBox(width: 10),
+                        Text(
                           'Lockr',
                           style: TextStyle(
                             fontSize: 16,
@@ -416,25 +405,10 @@ class _DesktopSidebar extends StatelessWidget {
                   child: InkWell(
                     onTap: onToggleCollapsed,
                     borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        gradient: LockrColors.orangeGradient,
-                        borderRadius: BorderRadius.circular(9),
-                        boxShadow: [
-                          BoxShadow(
-                            color: LockrColors.orange.withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.shield_outlined,
-                        color: LockrColors.warmStoneDark,
-                        size: 18,
-                      ),
+                    child: const LockrLogoMark(
+                      size: 36,
+                      showAppIconBox: true,
+                      showGlow: true,
                     ),
                   ),
                 ),
@@ -466,25 +440,10 @@ class _DesktopSidebar extends StatelessWidget {
           else
             Row(
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    gradient: LockrColors.orangeGradient,
-                    borderRadius: BorderRadius.circular(9),
-                    boxShadow: [
-                      BoxShadow(
-                        color: LockrColors.orange.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.shield_outlined,
-                    color: LockrColors.warmStoneDark,
-                    size: 18,
-                  ),
+                const LockrLogoMark(
+                  size: 34,
+                  showAppIconBox: true,
+                  showGlow: true,
                 ),
                 const SizedBox(width: 10),
                 const Text(
