@@ -9,8 +9,8 @@ import '../../../core/theme/lockr_theme.dart';
 import '../../audit/domain/password_strength_engine.dart';
 import '../domain/password_generator.dart';
 
-/// Full-page Password Generator screen (also embeddable as a modal when
-/// picking a password from Add/Edit Credential).
+/// Full-page Password Generator screen in Lockr's Black & Sunset Orange Finovo
+/// style (also embeddable as a sleek modal when picking a password from Add/Edit Account).
 class GeneratorScreen extends ConsumerStatefulWidget {
   const GeneratorScreen({
     super.key,
@@ -29,7 +29,7 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
   PassphraseOptions _phraseOpts = const PassphraseOptions();
   late String _currentPassword;
   final List<String> _recentHistory = [];
-  bool _justCopied = false;
+  String? _copiedValue;
   Timer? _copiedTimer;
 
   @override
@@ -44,23 +44,47 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
     super.dispose();
   }
 
+  void _pushHistory(String previous) {
+    if (previous.isEmpty) return;
+    _recentHistory.remove(previous);
+    _recentHistory.insert(0, previous);
+    if (_recentHistory.length > 6) {
+      _recentHistory.removeLast();
+    }
+  }
+
   void _regenerate() {
     final previous = _currentPassword;
     final next = _mode == GeneratorMode.random
         ? PasswordGenerator.generateRandom(_randomOpts)
         : PasswordGenerator.generatePassphrase(_phraseOpts);
     setState(() {
-      if (previous.isNotEmpty) {
-        _recentHistory.insert(0, previous);
-        if (_recentHistory.length > 5) {
-          _recentHistory.removeLast();
-        }
-      }
+      _pushHistory(previous);
       _currentPassword = next;
     });
   }
 
-  Future<void> _copy(String value, {String label = 'Generated Password'}) async {
+  void _applyPreset({
+    required GeneratorMode mode,
+    RandomPasswordOptions? randomOpts,
+    PassphraseOptions? phraseOpts,
+  }) {
+    final previous = _currentPassword;
+    setState(() {
+      _pushHistory(previous);
+      _mode = mode;
+      if (randomOpts != null) _randomOpts = randomOpts;
+      if (phraseOpts != null) _phraseOpts = phraseOpts;
+      _currentPassword = _mode == GeneratorMode.random
+          ? PasswordGenerator.generateRandom(_randomOpts)
+          : PasswordGenerator.generatePassphrase(_phraseOpts);
+    });
+  }
+
+  Future<void> _copy(
+    String value, {
+    String label = 'Generated Password',
+  }) async {
     final clearSec =
         ref.read(vaultSessionProvider).header?.clipboardClearSeconds ?? 30;
     await ref.read(clipboardManagerProvider.notifier).copySensitive(
@@ -69,422 +93,15 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
           clearAfterSeconds: clearSec,
         );
     _copiedTimer?.cancel();
-    if (mounted && value == _currentPassword) {
-      setState(() => _justCopied = true);
-      _copiedTimer = Timer(const Duration(milliseconds: 1500), () {
-        if (mounted) setState(() => _justCopied = false);
+    if (mounted) {
+      setState(() => _copiedValue = value);
+      _copiedTimer = Timer(const Duration(milliseconds: 1600), () {
+        if (mounted) setState(() => _copiedValue = null);
       });
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final strength = PasswordStrengthEngine.evaluate(_currentPassword);
-    final strengthColor = switch (strength.tier) {
-      StrengthTier.veryStrong => LockrColors.statusSafe,
-      StrengthTier.strong => LockrColors.statusSafe,
-      StrengthTier.fair => LockrColors.statusWarning,
-      StrengthTier.weak => LockrColors.statusDanger,
-    };
-
-    final body = SingleChildScrollView(
-      padding: EdgeInsets.all(widget.isModal ? 20 : 24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 700),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'PASSWORD GENERATOR',
-                        style: LockrText.mono(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'CRYPTOGRAPHICALLY SECURE · CSPRNG',
-                        style: LockrText.mono(
-                          fontSize: 10,
-                          color: LockrColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  if (widget.isModal)
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(
-                        Icons.close,
-                        size: 18,
-                        color: LockrColors.textSecondary,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Hero Password Readout Tile
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: LockrColors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: LockrColors.borderStrong),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SelectableText.rich(
-                      _buildColoredPasswordSpan(_currentPassword),
-                      textAlign: TextAlign.left,
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Live Strength Meter + Entropy + Crack Time
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: strength.score / 100.0,
-                        minHeight: 5,
-                        backgroundColor: LockrColors.border,
-                        color: strengthColor,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 16,
-                      runSpacing: 6,
-                      alignment: WrapAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${strength.tierLabel} · ${strength.score}/100',
-                          style: LockrText.mono(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: strengthColor,
-                          ),
-                        ),
-                        Text(
-                          '${strength.entropyBits} BITS · CRACK TIME: ${strength.crackTimeLabel.toUpperCase()}',
-                          style: LockrText.mono(
-                            fontSize: 10,
-                            color: LockrColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Action Buttons
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        if (widget.isModal)
-                          FilledButton.icon(
-                            onPressed: () =>
-                                Navigator.of(context).pop(_currentPassword),
-                            icon: const Icon(Icons.check_rounded, size: 17),
-                            label: const Text('Use Password'),
-                          )
-                        else
-                          FilledButton.icon(
-                            onPressed: () => _copy(_currentPassword),
-                            icon: Icon(
-                              _justCopied
-                                  ? Icons.check_rounded
-                                  : Icons.copy_rounded,
-                              size: 16,
-                            ),
-                            label: Text(
-                              _justCopied ? 'Copied!' : 'Copy Password',
-                            ),
-                          ),
-                        OutlinedButton.icon(
-                          onPressed: _regenerate,
-                          icon: const Icon(Icons.refresh_rounded, size: 17),
-                          label: const Text('Regenerate'),
-                        ),
-                        if (widget.isModal)
-                          OutlinedButton.icon(
-                            onPressed: () => _copy(_currentPassword),
-                            icon: const Icon(Icons.copy_rounded, size: 16),
-                            label: const Text('Copy'),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Quick Presets Strip
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _PresetChip(
-                    label: 'STANDARD 20',
-                    onTap: () {
-                      setState(() {
-                        _mode = GeneratorMode.random;
-                        _randomOpts = const RandomPasswordOptions(length: 20);
-                        _currentPassword =
-                            PasswordGenerator.generateRandom(_randomOpts);
-                      });
-                    },
-                  ),
-                  _PresetChip(
-                    label: 'ULTRA 32',
-                    onTap: () {
-                      setState(() {
-                        _mode = GeneratorMode.random;
-                        _randomOpts = const RandomPasswordOptions(length: 32);
-                        _currentPassword =
-                            PasswordGenerator.generateRandom(_randomOpts);
-                      });
-                    },
-                  ),
-                  _PresetChip(
-                    label: 'NO-AMBIGUOUS 16',
-                    onTap: () {
-                      setState(() {
-                        _mode = GeneratorMode.random;
-                        _randomOpts = const RandomPasswordOptions(
-                          length: 16,
-                          excludeAmbiguous: true,
-                        );
-                        _currentPassword =
-                            PasswordGenerator.generateRandom(_randomOpts);
-                      });
-                    },
-                  ),
-                  _PresetChip(
-                    label: '5-WORD PHRASE',
-                    onTap: () {
-                      setState(() {
-                        _mode = GeneratorMode.passphrase;
-                        _phraseOpts = const PassphraseOptions(wordCount: 5);
-                        _currentPassword =
-                            PasswordGenerator.generatePassphrase(_phraseOpts);
-                      });
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // Mode Segmented Switch (Image 5 style)
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: LockrColors.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: LockrColors.border),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _ModeTab(
-                        label: 'Random Password',
-                        active: _mode == GeneratorMode.random,
-                        onTap: () {
-                          setState(() {
-                            _mode = GeneratorMode.random;
-                            _currentPassword =
-                                PasswordGenerator.generateRandom(_randomOpts);
-                          });
-                        },
-                      ),
-                    ),
-                    Expanded(
-                      child: _ModeTab(
-                        label: 'Passphrase',
-                        active: _mode == GeneratorMode.passphrase,
-                        onTap: () {
-                          setState(() {
-                            _mode = GeneratorMode.passphrase;
-                            _currentPassword =
-                                PasswordGenerator.generatePassphrase(
-                              _phraseOpts,
-                            );
-                          });
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Rules Card
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: LockrColors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: LockrColors.border),
-                ),
-                child: _mode == GeneratorMode.random
-                    ? _buildRandomControls()
-                    : _buildPassphraseControls(),
-              ),
-
-              // Session Generated History
-              if (!widget.isModal && _recentHistory.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: LockrColors.surface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: LockrColors.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'RECENTLY GENERATED (SESSION ONLY)',
-                        style: LockrText.mono(
-                          fontSize: 10,
-                          color: LockrColors.textMuted,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      ..._recentHistory.map(
-                        (item) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  item,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: LockrText.mono(
-                                    fontSize: 12.5,
-                                    color: LockrColors.textSecondary,
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Copy',
-                                onPressed: () => _copy(item),
-                                icon: const Icon(
-                                  Icons.copy_rounded,
-                                  size: 15,
-                                  color: LockrColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (widget.isModal) {
-      return Dialog(
-        backgroundColor: LockrColors.canvas,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: LockrColors.borderStrong),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620, maxHeight: 720),
-          child: body,
-        ),
-      );
-    }
-
-    return body;
-  }
-
-  Widget _buildRandomControls() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text('Length', style: TextStyle(fontSize: 14)),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: LockrColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: LockrColors.border),
-              ),
-              child: Text(
-                '${_randomOpts.length} CHARS',
-                style: LockrText.mono(fontSize: 12, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-        Slider(
-          value: _randomOpts.length.toDouble(),
-          min: 8,
-          max: 64,
-          divisions: 56,
-          activeColor: LockrColors.slateBlue,
-          inactiveColor: LockrColors.border,
-          onChanged: (v) {
-            setState(() {
-              _randomOpts = _randomOpts.copyWith(length: v.round());
-              _currentPassword = PasswordGenerator.generateRandom(_randomOpts);
-            });
-          },
-        ),
-        const Divider(height: 20),
-        _RuleToggle(
-          title: 'Uppercase (A–Z)',
-          value: _randomOpts.includeUppercase,
-          onChanged: (v) => _updateRandom(_randomOpts.copyWith(includeUppercase: v)),
-        ),
-        _RuleToggle(
-          title: 'Lowercase (a–z)',
-          value: _randomOpts.includeLowercase,
-          onChanged: (v) => _updateRandom(_randomOpts.copyWith(includeLowercase: v)),
-        ),
-        _RuleToggle(
-          title: 'Numbers (0–9)',
-          value: _randomOpts.includeNumbers,
-          onChanged: (v) => _updateRandom(_randomOpts.copyWith(includeNumbers: v)),
-        ),
-        _RuleToggle(
-          title: 'Symbols (!@#\$%^&*)',
-          value: _randomOpts.includeSymbols,
-          onChanged: (v) => _updateRandom(_randomOpts.copyWith(includeSymbols: v)),
-        ),
-        const Divider(height: 18),
-        _RuleToggle(
-          title: 'Exclude Ambiguous (0, O, l, 1, I)',
-          value: _randomOpts.excludeAmbiguous,
-          onChanged: (v) => _updateRandom(_randomOpts.copyWith(excludeAmbiguous: v)),
-        ),
-      ],
-    );
-  }
-
   void _updateRandom(RandomPasswordOptions next) {
-    // Keep at least one character set enabled.
     if (!next.includeLowercase &&
         !next.includeUppercase &&
         !next.includeNumbers &&
@@ -497,94 +114,1019 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
     });
   }
 
-  Widget _buildPassphraseControls() {
+  BoxDecoration _cardDecoration() => BoxDecoration(
+        color: LockrColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: LockrColors.border),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final strength = PasswordStrengthEngine.evaluate(_currentPassword);
+    final strengthColor = switch (strength.tier) {
+      StrengthTier.veryStrong => LockrColors.statusSafe,
+      StrengthTier.strong => LockrColors.statusSafe,
+      StrengthTier.fair => LockrColors.orangeLight,
+      StrengthTier.weak => LockrColors.statusDanger,
+    };
+    final justCopiedCurrent = _copiedValue == _currentPassword;
+
+    final modeSwitcher = Container(
+      height: 40,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: LockrColors.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: LockrColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ModePillTab(
+            label: 'Random Password',
+            active: _mode == GeneratorMode.random,
+            onTap: () {
+              if (_mode == GeneratorMode.random) return;
+              setState(() {
+                _mode = GeneratorMode.random;
+                _currentPassword =
+                    PasswordGenerator.generateRandom(_randomOpts);
+              });
+            },
+          ),
+          _ModePillTab(
+            label: 'Passphrase',
+            active: _mode == GeneratorMode.passphrase,
+            onTap: () {
+              if (_mode == GeneratorMode.passphrase) return;
+              setState(() {
+                _mode = GeneratorMode.passphrase;
+                _currentPassword =
+                    PasswordGenerator.generatePassphrase(_phraseOpts);
+              });
+            },
+          ),
+        ],
+      ),
+    );
+
+    final heroStageCard = ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        decoration: _cardDecoration(),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0.95, -0.9),
+                      radius: 1.35,
+                      colors: [
+                        LockrColors.orange.withValues(alpha: 0.22),
+                        LockrColors.orangeDeep.withValues(alpha: 0.07),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 0.42, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.all(widget.isModal ? 18 : 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Top Status & Entropy Row
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _StatusDotPill(
+                        label: '${strength.tierLabel} · ${strength.score}/100',
+                        color: strengthColor,
+                      ),
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 6,
+                        children: [
+                          _MetricChip(
+                            icon: Icons.bolt_rounded,
+                            text: '${strength.entropyBits} bits',
+                          ),
+                          _MetricChip(
+                            icon: Icons.shield_outlined,
+                            text: 'Crack time: ${strength.crackTimeLabel}',
+                          ),
+                          _MetricChip(
+                            icon: Icons.straighten_rounded,
+                            text: '${_currentPassword.length} chars',
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Recessed Syntax-Highlighted Password Readout Well
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: widget.isModal ? 16 : 20,
+                      vertical: widget.isModal ? 18 : 22,
+                    ),
+                    decoration: BoxDecoration(
+                      color: LockrColors.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: LockrColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SelectableText.rich(
+                          _buildColoredPasswordSpan(
+                            _currentPassword,
+                            fontSize: widget.isModal ? 19 : 25,
+                          ),
+                          textAlign: TextAlign.left,
+                        ),
+                        const SizedBox(height: 16),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: (strength.score / 100.0).clamp(0.05, 1.0),
+                            minHeight: 5,
+                            backgroundColor:
+                                LockrColors.border.withValues(alpha: 0.75),
+                            color: strengthColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Action Bar (Primary CTA + Regenerate on left, Presets on right)
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (widget.isModal)
+                            _PrimaryGradientPill(
+                              icon: Icons.check_rounded,
+                              label: 'Use Password',
+                              onTap: () =>
+                                  Navigator.of(context).pop(_currentPassword),
+                            )
+                          else
+                            _PrimaryGradientPill(
+                              icon: justCopiedCurrent
+                                  ? Icons.check_rounded
+                                  : Icons.copy_rounded,
+                              label: justCopiedCurrent
+                                  ? 'Copied to Clipboard'
+                                  : 'Copy Password',
+                              onTap: () => _copy(_currentPassword),
+                            ),
+                          _GlassActionPill(
+                            icon: Icons.refresh_rounded,
+                            label: 'Regenerate',
+                            onTap: _regenerate,
+                          ),
+                          if (widget.isModal)
+                            _GlassActionPill(
+                              icon: justCopiedCurrent
+                                  ? Icons.check_rounded
+                                  : Icons.copy_rounded,
+                              label: justCopiedCurrent ? 'Copied' : 'Copy',
+                              onTap: () => _copy(_currentPassword),
+                            ),
+                        ],
+                      ),
+                      // Quick Presets Strip
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          _PresetPill(
+                            label: 'Standard 20',
+                            active: _mode == GeneratorMode.random &&
+                                _randomOpts.length == 20 &&
+                                !_randomOpts.excludeAmbiguous,
+                            onTap: () => _applyPreset(
+                              mode: GeneratorMode.random,
+                              randomOpts:
+                                  const RandomPasswordOptions(length: 20),
+                            ),
+                          ),
+                          _PresetPill(
+                            label: 'Ultra 32',
+                            active: _mode == GeneratorMode.random &&
+                                _randomOpts.length == 32,
+                            onTap: () => _applyPreset(
+                              mode: GeneratorMode.random,
+                              randomOpts:
+                                  const RandomPasswordOptions(length: 32),
+                            ),
+                          ),
+                          _PresetPill(
+                            label: 'Clean 16',
+                            active: _mode == GeneratorMode.random &&
+                                _randomOpts.length == 16 &&
+                                _randomOpts.excludeAmbiguous,
+                            onTap: () => _applyPreset(
+                              mode: GeneratorMode.random,
+                              randomOpts: const RandomPasswordOptions(
+                                length: 16,
+                                excludeAmbiguous: true,
+                              ),
+                            ),
+                          ),
+                          _PresetPill(
+                            label: '5-Word Phrase',
+                            active: _mode == GeneratorMode.passphrase &&
+                                _phraseOpts.wordCount == 5,
+                            onTap: () => _applyPreset(
+                              mode: GeneratorMode.passphrase,
+                              phraseOpts: const PassphraseOptions(wordCount: 5),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final rulesCard = Container(
+      padding: EdgeInsets.all(widget.isModal ? 18 : 22),
+      decoration: _cardDecoration(),
+      child: _mode == GeneratorMode.random
+          ? _buildRandomControls()
+          : _buildPassphraseControls(),
+    );
+
+    final historyCard = _buildSessionHistoryCard();
+
+    if (widget.isModal) {
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640, maxHeight: 740),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              decoration: BoxDecoration(
+                color: LockrColors.canvas,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: LockrColors.borderStrong),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Password Generator',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  color: LockrColors.pureWhite,
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Cryptographically secure CSPRNG',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: LockrColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        modeSwitcher,
+                        const SizedBox(width: 10),
+                        InkWell(
+                          onTap: () => Navigator.of(context).pop(),
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: LockrColors.surfaceElevated,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: LockrColors.border),
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: LockrColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    heroStageCard,
+                    const SizedBox(height: 14),
+                    rulesCard,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= 920;
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            isDesktop ? 28 : 16,
+            22,
+            isDesktop ? 28 : 16,
+            28,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 1. Unified Single-Row Top Header (Matches Dashboard & Vault)
+              Wrap(
+                spacing: 14,
+                runSpacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Password Generator',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: LockrColors.pureWhite,
+                          letterSpacing: -0.4,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Cryptographically secure CSPRNG · generated locally offline',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: LockrColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  modeSwitcher,
+                ],
+              ),
+              const SizedBox(height: 18),
+
+              // 2. Hero Password Readout Stage
+              heroStageCard,
+              const SizedBox(height: 16),
+
+              // 3. Bento 2-Column Workspace (Rules Card + Session History Card)
+              if (isDesktop)
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: 7, child: rulesCard),
+                      const SizedBox(width: 16),
+                      Expanded(flex: 5, child: historyCard),
+                    ],
+                  ),
+                )
+              else ...[
+                rulesCard,
+                const SizedBox(height: 16),
+                historyCard,
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildRandomControls() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Word Count', style: TextStyle(fontSize: 14)),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Password Rules',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: LockrColors.pureWhite,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Tune length and character sets',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: LockrColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: LockrColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: LockrColors.border),
+                color: LockrColors.orange.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: LockrColors.orange.withValues(alpha: 0.3),
+                ),
               ),
               child: Text(
-                '${_phraseOpts.wordCount} WORDS',
-                style: LockrText.mono(fontSize: 12, fontWeight: FontWeight.w600),
+                '${_randomOpts.length} CHARS',
+                style: LockrText.mono(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: LockrColors.orangeLight,
+                ),
               ),
             ),
           ],
         ),
-        Slider(
-          value: _phraseOpts.wordCount.toDouble(),
-          min: 3,
-          max: 8,
-          divisions: 5,
-          activeColor: LockrColors.slateBlue,
-          inactiveColor: LockrColors.border,
-          onChanged: (v) {
-            setState(() {
-              _phraseOpts = _phraseOpts.copyWith(wordCount: v.round());
-              _currentPassword =
-                  PasswordGenerator.generatePassphrase(_phraseOpts);
-            });
-          },
+        const SizedBox(height: 14),
+
+        // Length Slider
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: LockrColors.orange,
+            inactiveTrackColor: LockrColors.border,
+            thumbColor: LockrColors.orangePeach,
+            overlayColor: LockrColors.orange.withValues(alpha: 0.16),
+            trackHeight: 4,
+          ),
+          child: Slider(
+            value: _randomOpts.length.toDouble(),
+            min: 8,
+            max: 64,
+            divisions: 56,
+            onChanged: (v) {
+              setState(() {
+                _randomOpts = _randomOpts.copyWith(length: v.round());
+                _currentPassword =
+                    PasswordGenerator.generateRandom(_randomOpts);
+              });
+            },
+          ),
         ),
-        const Divider(height: 20),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '8',
+                style: LockrText.mono(fontSize: 10, color: LockrColors.textMuted),
+              ),
+              Text(
+                'Recommended 16+',
+                style: LockrText.mono(
+                  fontSize: 10,
+                  color: LockrColors.textSecondary,
+                ),
+              ),
+              Text(
+                '64',
+                style: LockrText.mono(fontSize: 10, color: LockrColors.textMuted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // 2x2 Interactive Character Set Grid
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Separator', style: TextStyle(fontSize: 14)),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: '-', label: Text('-')),
-                ButtonSegment(value: '_', label: Text('_')),
-                ButtonSegment(value: '.', label: Text('.')),
-                ButtonSegment(value: ' ', label: Text('Space')),
-              ],
-              selected: {_phraseOpts.separator},
-              onSelectionChanged: (s) {
-                setState(() {
-                  _phraseOpts = _phraseOpts.copyWith(separator: s.first);
-                  _currentPassword =
-                      PasswordGenerator.generatePassphrase(_phraseOpts);
-                });
-              },
+            Expanded(
+              child: _OptionToggleCard(
+                title: 'Uppercase',
+                sample: 'A–Z',
+                value: _randomOpts.includeUppercase,
+                onChanged: (v) =>
+                    _updateRandom(_randomOpts.copyWith(includeUppercase: v)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _OptionToggleCard(
+                title: 'Lowercase',
+                sample: 'a–z',
+                value: _randomOpts.includeLowercase,
+                onChanged: (v) =>
+                    _updateRandom(_randomOpts.copyWith(includeLowercase: v)),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        _RuleToggle(
-          title: 'Capitalize Words',
-          value: _phraseOpts.capitalizeWords,
-          onChanged: (v) {
-            setState(() {
-              _phraseOpts = _phraseOpts.copyWith(capitalizeWords: v);
-              _currentPassword =
-                  PasswordGenerator.generatePassphrase(_phraseOpts);
-            });
-          },
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _OptionToggleCard(
+                title: 'Numbers',
+                sample: '0–9',
+                value: _randomOpts.includeNumbers,
+                onChanged: (v) =>
+                    _updateRandom(_randomOpts.copyWith(includeNumbers: v)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _OptionToggleCard(
+                title: 'Symbols',
+                sample: '!@#\$%',
+                value: _randomOpts.includeSymbols,
+                onChanged: (v) =>
+                    _updateRandom(_randomOpts.copyWith(includeSymbols: v)),
+              ),
+            ),
+          ],
         ),
-        _RuleToggle(
-          title: 'Include Random Number',
-          value: _phraseOpts.appendNumber,
-          onChanged: (v) {
-            setState(() {
-              _phraseOpts = _phraseOpts.copyWith(appendNumber: v);
-              _currentPassword =
-                  PasswordGenerator.generatePassphrase(_phraseOpts);
-            });
-          },
+        const SizedBox(height: 14),
+        Divider(height: 1, color: LockrColors.border.withValues(alpha: 0.6)),
+        const SizedBox(height: 10),
+
+        // Exclude Ambiguous Row
+        Row(
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Exclude Ambiguous Characters',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: LockrColors.pureWhite,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Omits look-alike characters (0, O, l, 1, I)',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: LockrColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Switch.adaptive(
+              value: _randomOpts.excludeAmbiguous,
+              activeTrackColor: LockrColors.orange,
+              onChanged: (v) =>
+                  _updateRandom(_randomOpts.copyWith(excludeAmbiguous: v)),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  TextSpan _buildColoredPasswordSpan(String password) {
+  Widget _buildPassphraseControls() {
+    const separators = [
+      (val: '-', label: '-'),
+      (val: '_', label: '_'),
+      (val: '.', label: '.'),
+      (val: ' ', label: 'Space'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Passphrase Rules',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: LockrColors.pureWhite,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Diceware words for memorable high entropy',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: LockrColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: LockrColors.orange.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: LockrColors.orange.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Text(
+                '${_phraseOpts.wordCount} WORDS',
+                style: LockrText.mono(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: LockrColors.orangeLight,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: LockrColors.orange,
+            inactiveTrackColor: LockrColors.border,
+            thumbColor: LockrColors.orangePeach,
+            overlayColor: LockrColors.orange.withValues(alpha: 0.16),
+            trackHeight: 4,
+          ),
+          child: Slider(
+            value: _phraseOpts.wordCount.toDouble(),
+            min: 3,
+            max: 8,
+            divisions: 5,
+            onChanged: (v) {
+              setState(() {
+                _phraseOpts = _phraseOpts.copyWith(wordCount: v.round());
+                _currentPassword =
+                    PasswordGenerator.generatePassphrase(_phraseOpts);
+              });
+            },
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Separator Segmented Pill Row
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Word Separator',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: LockrColors.pureWhite,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: LockrColors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: LockrColors.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: separators.map((s) {
+                  final active = _phraseOpts.separator == s.val;
+                  return InkWell(
+                    onTap: () {
+                      setState(() {
+                        _phraseOpts = _phraseOpts.copyWith(separator: s.val);
+                        _currentPassword =
+                            PasswordGenerator.generatePassphrase(_phraseOpts);
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: active
+                            ? LockrColors.surfaceElevated
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: active
+                              ? LockrColors.borderStrong
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: Text(
+                        s.label,
+                        style: LockrText.mono(
+                          fontSize: 11.5,
+                          fontWeight:
+                              active ? FontWeight.w700 : FontWeight.w400,
+                          color: active
+                              ? LockrColors.pureWhite
+                              : LockrColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        Row(
+          children: [
+            Expanded(
+              child: _OptionToggleCard(
+                title: 'Capitalize Words',
+                sample: 'TitleCase',
+                value: _phraseOpts.capitalizeWords,
+                onChanged: (v) {
+                  setState(() {
+                    _phraseOpts = _phraseOpts.copyWith(capitalizeWords: v);
+                    _currentPassword =
+                        PasswordGenerator.generatePassphrase(_phraseOpts);
+                  });
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _OptionToggleCard(
+                title: 'Include Number',
+                sample: '0–9',
+                value: _phraseOpts.appendNumber,
+                onChanged: (v) {
+                  setState(() {
+                    _phraseOpts = _phraseOpts.copyWith(appendNumber: v);
+                    _currentPassword =
+                        PasswordGenerator.generatePassphrase(_phraseOpts);
+                  });
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSessionHistoryCard() {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: _cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Session History',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: LockrColors.pureWhite,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Cleared automatically on lock or exit',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: LockrColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_recentHistory.isNotEmpty)
+                    InkWell(
+                      onTap: () => setState(() => _recentHistory.clear()),
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: LockrColors.surfaceElevated,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: LockrColors.border),
+                        ),
+                        child: const Text(
+                          'Clear',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: LockrColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Divider(
+                height: 1,
+                color: LockrColors.border.withValues(alpha: 0.6),
+              ),
+              if (_recentHistory.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 34),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.history_rounded,
+                        size: 24,
+                        color: LockrColors.textMuted,
+                      ),
+                      SizedBox(height: 10),
+                      Text(
+                        'No recent passwords yet',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: LockrColors.textPrimary,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Click Regenerate or pick a preset to keep previous passwords handy during this session.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: LockrColors.textSecondary,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ..._recentHistory.asMap().entries.map((entry) {
+                  final idx = entry.key;
+                  final item = entry.value;
+                  final copied = _copiedValue == item;
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                item,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: LockrText.mono(
+                                  fontSize: 12.5,
+                                  color: LockrColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            InkWell(
+                              onTap: () => _copy(item),
+                              borderRadius: BorderRadius.circular(999),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: copied
+                                      ? LockrColors.statusSafe
+                                          .withValues(alpha: 0.14)
+                                      : LockrColors.surfaceSubtle,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: copied
+                                        ? LockrColors.statusSafe
+                                            .withValues(alpha: 0.35)
+                                        : LockrColors.border,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      copied
+                                          ? Icons.check_rounded
+                                          : Icons.copy_rounded,
+                                      size: 12.5,
+                                      color: copied
+                                          ? LockrColors.statusSafe
+                                          : LockrColors.textSecondary,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      copied ? 'Copied' : 'Copy',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                        color: copied
+                                            ? LockrColors.statusSafe
+                                            : LockrColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (idx < _recentHistory.length - 1)
+                        Divider(
+                          height: 1,
+                          color: LockrColors.border.withValues(alpha: 0.5),
+                        ),
+                    ],
+                  );
+                }),
+            ],
+          ),
+
+          // Grounded Character Color Legend Footer
+          Container(
+            margin: const EdgeInsets.only(top: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: LockrColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: LockrColors.border),
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _LegendItem(color: LockrColors.pureWhite, label: 'Letters'),
+                _LegendItem(color: Color(0xFF7FA0D1), label: 'Numbers'),
+                _LegendItem(color: LockrColors.orangeLight, label: 'Symbols'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  TextSpan _buildColoredPasswordSpan(
+    String password, {
+    required double fontSize,
+  }) {
     final spans = <TextSpan>[];
     for (final rune in password.runes) {
       final ch = String.fromCharCode(rune);
@@ -592,17 +1134,16 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
       if (RegExp(r'[0-9]').hasMatch(ch)) {
         color = const Color(0xFF7FA0D1);
       } else if (RegExp(r'[^a-zA-Z0-9\s]').hasMatch(ch)) {
-        color = LockrColors.warmStone;
+        color = LockrColors.orangeLight;
       }
       spans.add(
         TextSpan(
           text: ch,
           style: LockrText.mono(
-            fontSize: 22,
+            fontSize: fontSize,
             fontWeight: FontWeight.w600,
             color: color,
-            letterSpacing: 0.8,
-            height: 1.4,
+            letterSpacing: 1.0,
           ),
         ),
       );
@@ -611,38 +1152,8 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
   }
 }
 
-class _PresetChip extends StatelessWidget {
-  const _PresetChip({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: LockrColors.surface,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: LockrColors.border),
-        ),
-        child: Text(
-          label,
-          style: LockrText.mono(
-            fontSize: 10,
-            color: LockrColors.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ModeTab extends StatelessWidget {
-  const _ModeTab({
+class _ModePillTab extends StatelessWidget {
+  const _ModePillTab({
     required this.label,
     required this.active,
     required this.onTap,
@@ -656,20 +1167,22 @@ class _ModeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(999),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: active ? LockrColors.pureWhite : Colors.transparent,
-          borderRadius: BorderRadius.circular(6),
+          color: active ? LockrColors.surfaceElevated : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: active ? LockrColors.borderStrong : Colors.transparent,
+          ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 13,
-            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-            color: active ? LockrColors.canvas : LockrColors.textSecondary,
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+            color: active ? LockrColors.pureWhite : LockrColors.textSecondary,
           ),
         ),
       ),
@@ -677,26 +1190,309 @@ class _ModeTab extends StatelessWidget {
   }
 }
 
-class _RuleToggle extends StatelessWidget {
-  const _RuleToggle({
+class _PrimaryGradientPill extends StatelessWidget {
+  const _PrimaryGradientPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          gradient: LockrColors.orangeButtonGradient,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: [
+            BoxShadow(
+              color: LockrColors.orange.withValues(alpha: 0.25),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: LockrColors.warmStoneDark),
+            const SizedBox(width: 7),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: LockrColors.warmStoneDark,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassActionPill extends StatelessWidget {
+  const _GlassActionPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: LockrColors.pureWhite.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: LockrColors.pureWhite.withValues(alpha: 0.1),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: LockrColors.textPrimary),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: LockrColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PresetPill extends StatelessWidget {
+  const _PresetPill({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: active
+              ? LockrColors.orange.withValues(alpha: 0.14)
+              : LockrColors.surfaceSubtle,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: active
+                ? LockrColors.orange.withValues(alpha: 0.35)
+                : LockrColors.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+            color:
+                active ? LockrColors.orangeLight : LockrColors.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OptionToggleCard extends StatelessWidget {
+  const _OptionToggleCard({
     required this.title,
+    required this.sample,
     required this.value,
     required this.onChanged,
   });
 
   final String title;
+  final String sample;
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return SwitchListTile.adaptive(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      value: value,
-      activeTrackColor: LockrColors.slateBlue,
-      title: Text(title, style: const TextStyle(fontSize: 13.5)),
-      onChanged: onChanged,
+    return InkWell(
+      onTap: () => onChanged(!value),
+      borderRadius: BorderRadius.circular(11),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
+        decoration: BoxDecoration(
+          color: value
+              ? LockrColors.orange.withValues(alpha: 0.08)
+              : LockrColors.surfaceSubtle,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(
+            color: value
+                ? LockrColors.orange.withValues(alpha: 0.32)
+                : LockrColors.border,
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: value ? FontWeight.w600 : FontWeight.w500,
+                      color: value
+                          ? LockrColors.pureWhite
+                          : LockrColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    sample,
+                    style: LockrText.mono(
+                      fontSize: 11,
+                      color: value
+                          ? LockrColors.orangeLight
+                          : LockrColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Transform.scale(
+              scale: 0.85,
+              child: Switch.adaptive(
+                value: value,
+                activeTrackColor: LockrColors.orange,
+                onChanged: onChanged,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusDotPill extends StatelessWidget {
+  const _StatusDotPill({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: LockrText.mono(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricChip extends StatelessWidget {
+  const _MetricChip({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13.5, color: LockrColors.textMuted),
+        const SizedBox(width: 5),
+        Text(
+          text,
+          style: LockrText.mono(
+            fontSize: 11,
+            color: LockrColors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _LegendItem extends StatelessWidget {
+  const _LegendItem({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11.5,
+            color: LockrColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 }
