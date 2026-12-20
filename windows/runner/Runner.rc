@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.lockr" "\0"
-            VALUE "FileDescription", "lockr" "\0"
+            VALUE "CompanyName", "Lockr" "\0"
+            VALUE "FileDescription", "Lockr - Personal Digital Security Manager" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "lockr" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.lockr. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Lockr. All rights reserved." "\0"
             VALUE "OriginalFilename", "lockr.exe" "\0"
-            VALUE "ProductName", "lockr" "\0"
+            VALUE "ProductName", "Lockr" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

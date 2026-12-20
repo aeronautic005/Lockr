@@ -93,8 +93,8 @@ final vaultSessionProvider =
 /// Manages vault creation, Master Password / Biometric unlock, exponential
 /// backoff, auto-lock inactivity timer, and zeroing keys on lock.
 class VaultSessionController extends Notifier<VaultSessionState> {
-  // TODO(release): Re-enable auto-lock before final Phase 6 release build.
-  static const bool kAutoLockEnabled = false;
+  /// Production auto-lock policy (inactivity timer & background lock).
+  static const bool kAutoLockEnabled = true;
 
   Timer? _autoLockTimer;
   DateTime? _backgroundedAt;
