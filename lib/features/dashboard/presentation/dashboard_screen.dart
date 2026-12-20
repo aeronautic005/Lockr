@@ -1896,12 +1896,15 @@ class _FinovoActivityCapsuleChartState
                           double changeH = 0;
                           double unlockH = 0;
                           if (total > 0) {
-                            final totalH =
-                                ((total / yMax) * maxBarSpace).clamp(18.0, maxBarSpace);
+                            final totalH = ((total / yMax) * maxBarSpace)
+                                .clamp(18.0, maxBarSpace);
                             if (changes > 0 && unlocks > 0) {
-                              changeH = ((changes / total) * (totalH - 4))
-                                  .clamp(10.0, totalH - 14.0);
-                              unlockH = (totalH - 4 - changeH).clamp(10.0, maxBarSpace);
+                              final stackedH = totalH < 24.0 ? 24.0 : totalH;
+                              final maxChangeH = stackedH - 14.0;
+                              changeH = ((changes / total) * (stackedH - 4))
+                                  .clamp(10.0, maxChangeH);
+                              unlockH = (stackedH - 4 - changeH)
+                                  .clamp(10.0, maxBarSpace);
                             } else if (changes > 0) {
                               changeH = totalH;
                             } else {
