@@ -1,5 +1,7 @@
 # Lockr — Personal Digital Security Manager
 
+![Lockr — Personal Digital Security Manager](screenshots/dashboard.png)
+
 A zero-knowledge, offline-first personal password vault and digital security manager built with **Flutter 3.50** and **Dart 3.14**. Lockr helps you store credentials in a locally encrypted **SQLCipher 4** database, audit weak or reused passwords offline, generate high-entropy passwords and passphrases, track personal security hygiene, and export portable encrypted `.lockr` backups — with zero cloud dependency or telemetry.
 
 ---
@@ -30,12 +32,31 @@ A zero-knowledge, offline-first personal password vault and digital security man
 
 - **Master Lock Screen & First-Run Onboarding (`LockScreen`):** Ambient obsidian-and-orange launch screen with stacked brand lockup, guided Master Password setup with live strength meter, brute-force exponential unlock backoff, and optional biometric quick re-unlock after cold-start Master Password verification.
 - **Security Dashboard (`DashboardScreen`):** Time-of-day greeting header with quick search pill, **Hero Security Score** card (`0–100`) with clickable `AES-256` crypto status badge and 3-tier breakdown bars, 2×2 KPI quad (*Total Logins*, *Weak/Reused*, *2FA Enabled*, *Aged 90d+*), interactive 7-day **Vault Activity** stacked capsule chart, **Accounts by Category** donut breakdown, **Security Goals**, **Quick Copy** shortcuts, **Recent Activity** table, **Daily Security Brief**, and a 28-tick **Security Score Meter**.
+
+| Master Lock Screen | Security Dashboard |
+| :---: | :---: |
+| ![Master Lock Screen](screenshots/lock_screen.png) | ![Security Dashboard](screenshots/dashboard.png) |
+
 - **Account Vault & Credential Inspector (`VaultScreen`, `CredentialDetailPane`, `CredentialFormDialog`):** Split-pane master-detail workspace with audit filter pills (`All`, `Weak`, `Reused`, `Aged`, `No 2FA`), live search, sort toggle (`A–Z`, `Recent`, `Weakest`), category & tag filtering, hero identity header, one-click username/password copy with reveal toggle, inline **Password Health** bar with `Rotate Password`, collapsible **Password History** (`last 5`), and a clean 2-column **New / Edit Account** modal.
 - **Password & Passphrase Generator (`GeneratorScreen`, `PasswordGenerator`):** Dual-mode **Random Password** and **Passphrase** generator with one-click presets, smooth tickless length/word-count sliders, character-set and look-alike exclusion toggles, live entropy & crack-time readout, one-click Copy/Regenerate, and a syntax-highlighted **Session History** with tap-to-restore.
+
+| Account Vault & Inspector | Password & Passphrase Generator |
+| :---: | :---: |
+| ![Account Vault](screenshots/vault.png) | ![Password Generator](screenshots/generator.png) |
+
 - **Security Hub — Checklist & Awareness Tips (`SecurityHubScreen`, `SecurityHubRepository`):** Unified progress tracker with clickable category tiers (*Passwords*, *Accounts*, *Device*, *Backups*), filterable security tasks (`All`, `Pending`, `Done`) with custom task creation that directly contributes to your Security Score, plus a 3-column **Awareness Tips** bento grid covering phishing, 2FA, backups, and device hygiene.
 - **Encrypted Security Activity Log (`ActivityLogScreen`):** Local audit trail recording unlocks, failed attempts, vault changes, checklist updates, and backups, complete with category filter pills, segmented time-range selector (`All`, `Today`, `7d`, `30d`), live search, and an aligned `EVENT | TIME | STATUS` table.
+
+| Security Hub (Checklist & Tips) | Encrypted Activity Log |
+| :---: | :---: |
+| ![Security Hub](screenshots/security_hub.png) | ![Activity Log](screenshots/activity_log.png) |
+
 - **Vault Settings, Encrypted `.lockr` Backup & CSV Import (`SettingsScreen`, `BackupService`):** Single-column settings layout with segmented **Auto-Lock Timeout** (`Min`, `1m`, `5m`, `15m`, `30m`) and **Clipboard Auto-Clear** (`15s`, `30s`, `60s`, `Off`) controls, Biometric Quick Re-Unlock toggle, **Master Password** rotation (re-wraps the Vault Key with a fresh Argon2id salt), portable encrypted **`.lockr` Export & Restore** (Merge or Replace), **CSV Import** (Chrome, Bitwarden, and generic formats), immediate **Lock Now**, and a live Zero-Knowledge Architecture summary.
 - **Adaptive Desktop Shell & Quick Search (`AppShell`, `QuickSearchDialog`):** Collapsible desktop navigation sidebar (`248px` ↔ `70px`) with left-accent active states, collapsible **Vault Filters** by category, sunset-orange clipboard auto-clear countdown banner, and an instant `Ctrl+K` command-palette style Quick Search modal.
+
+| Vault Settings & Encrypted Backup |
+| :---: |
+| ![Vault Settings](screenshots/settings.png) |
 
 ## Security & Cryptographic Architecture
 
@@ -122,6 +143,14 @@ flutter analyze
 pubspec.yaml                        Flutter dependencies, SQLCipher hook & asset config
 docs/
   ARCHITECTURE.md                   Detailed zero-knowledge cryptography & database spec
+screenshots/
+  lock_screen.png                   Master Lock Screen showcase
+  dashboard.png                     Security Dashboard showcase
+  vault.png                         Account Vault & Credential Inspector showcase
+  generator.png                     Password & Passphrase Generator showcase
+  security_hub.png                  Security Hub checklist showcase
+  activity_log.png                  Encrypted Activity Log showcase
+  settings.png                      Vault Settings & Encrypted Backup showcase
 .vscode/
   launch.json                       VS Code Windows debug launch configuration
   tasks.json                        Pre-launch task to stop stale lockr.exe builds
