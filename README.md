@@ -81,7 +81,6 @@ Lockr is engineered around a strict local zero-knowledge model. Full design deta
 | :--- | :--- |
 | `Ctrl + K` | Open global **Quick Search** vault palette |
 | `Ctrl + L` | Immediately **Lock Vault** and wipe keys & clipboard |
-| `F5` *(VS Code)* | Run Lockr on Windows Desktop (auto-cleans stale `lockr.exe` processes via `.vscode/tasks.json`) |
 
 ## Technologies Used
 
@@ -114,7 +113,6 @@ flutter pub get
 ```bash
 flutter run -d windows
 ```
-*(Or open the project in VS Code and press **`F5`** — the included `.vscode/launch.json` and `.vscode/tasks.json` automatically stop any stale `lockr.exe` before building.)*
 
 ### 3. Run on Android
 ```bash
@@ -151,9 +149,6 @@ screenshots/
   security_hub.png                  Security Hub checklist showcase
   activity_log.png                  Encrypted Activity Log showcase
   settings.png                      Vault Settings & Encrypted Backup showcase
-.vscode/
-  launch.json                       VS Code Windows debug launch configuration
-  tasks.json                        Pre-launch task to stop stale lockr.exe builds
 lib/
   main.dart                         App entrypoint & ProviderScope bootstrap
   app/
