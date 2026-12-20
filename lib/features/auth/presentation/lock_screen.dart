@@ -178,18 +178,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       showAppIconBox: true,
                       showGlow: true,
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Lockr',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        color: LockrBrand.crispOffWhite,
-                        letterSpacing: -0.5,
-                        height: 1.1,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 18),
+                    const LockrWordmark(fontSize: 24),
+                    const SizedBox(height: 8),
                     Text(
                       'PERSONAL DIGITAL SECURITY',
                       style: LockrText.mono(

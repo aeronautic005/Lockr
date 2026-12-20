@@ -181,15 +181,7 @@ class _AppShellState extends ConsumerState<AppShell>
                       children: [
                         LockrLogoMark(size: 30, showAppIconBox: true),
                         SizedBox(width: 10),
-                        Text(
-                          'Lockr',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: LockrColors.pureWhite,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
+                        LockrWordmark(fontSize: 15),
                       ],
                     ),
                     actions: [
@@ -418,19 +410,14 @@ class _DesktopSidebar extends StatelessWidget {
                   child: InkWell(
                     onTap: onToggleCollapsed,
                     borderRadius: BorderRadius.circular(8),
-                    child: Container(
+                    child: const SizedBox(
                       width: 32,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: LockrColors.surface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: LockrColors.border),
-                      ),
-                      child: const Icon(
-                        Icons.keyboard_double_arrow_right_rounded,
-                        size: 15,
-                        color: LockrColors.textSecondary,
+                      height: 30,
+                      child: Center(
+                        child: LockrSidebarToggleIcon(
+                          size: 17,
+                          color: LockrColors.textSecondary,
+                        ),
                       ),
                     ),
                   ),
@@ -446,43 +433,21 @@ class _DesktopSidebar extends StatelessWidget {
                   showGlow: true,
                 ),
                 const SizedBox(width: 10),
-                const Text(
-                  'Lockr',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: LockrColors.pureWhite,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    color: LockrColors.statusSafe,
-                    shape: BoxShape.circle,
-                  ),
-                ),
+                const LockrWordmark(fontSize: 14.5),
                 const Spacer(),
                 Tooltip(
                   message: 'Collapse sidebar',
                   child: InkWell(
                     onTap: onToggleCollapsed,
                     borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: LockrColors.surface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: LockrColors.border),
-                      ),
-                      child: const Icon(
-                        Icons.keyboard_double_arrow_left_rounded,
-                        size: 15,
-                        color: LockrColors.textSecondary,
+                    child: const SizedBox(
+                      width: 30,
+                      height: 30,
+                      child: Center(
+                        child: LockrSidebarToggleIcon(
+                          size: 17,
+                          color: LockrColors.textSecondary,
+                        ),
                       ),
                     ),
                   ),

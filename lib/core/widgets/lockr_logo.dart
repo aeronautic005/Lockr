@@ -1,3 +1,4 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Brand colors from the official Lockr Brand Identity sheet.
@@ -136,4 +137,87 @@ class _LockrLogoPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Wide, bold geometric uppercase LOCKR wordmark matching the brand reference.
+class LockrWordmark extends StatelessWidget {
+  const LockrWordmark({
+    super.key,
+    this.fontSize = 15,
+    this.color = LockrBrand.crispOffWhite,
+  });
+
+  final double fontSize;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      'LOCKR',
+      style: GoogleFonts.unbounded(
+        fontSize: fontSize,
+        fontWeight: FontWeight.w700,
+        color: color,
+        letterSpacing: fontSize * 0.09,
+        height: 1.0,
+      ),
+    );
+  }
+}
+
+/// Minimal rounded-rectangle sidebar panel toggle icon (`[ |  ]`).
+class LockrSidebarToggleIcon extends StatelessWidget {
+  const LockrSidebarToggleIcon({
+    super.key,
+    this.size = 16,
+    this.color = LockrBrand.mutedSlate,
+  });
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _SidebarTogglePainter(color: color),
+    );
+  }
+}
+
+class _SidebarTogglePainter extends CustomPainter {
+  const _SidebarTogglePainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.45
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..isAntiAlias = true;
+
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.08, h * 0.12, w * 0.84, h * 0.76),
+      Radius.circular(w * 0.18),
+    );
+    canvas.drawRRect(rect, paint);
+
+    // Left sidebar divider line
+    final divX = w * 0.36;
+    canvas.drawLine(
+      Offset(divX, h * 0.14),
+      Offset(divX, h * 0.86),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SidebarTogglePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
