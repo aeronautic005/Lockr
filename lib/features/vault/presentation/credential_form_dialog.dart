@@ -386,7 +386,7 @@ class _CredentialFormDialogState extends State<CredentialFormDialog> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(
-                                          Icons.auto_awesome_outlined,
+                                          Icons.password_rounded,
                                           size: 12,
                                           color: LockrColors.orangeLight,
                                         ),

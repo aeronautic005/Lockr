@@ -64,7 +64,7 @@ class _AppShellState extends ConsumerState<AppShell>
     _NavDestination(
       path: '/generator',
       label: 'Generator',
-      icon: Icons.auto_awesome_outlined,
+      icon: Icons.password_rounded,
     ),
     _NavDestination(
       path: '/hub',

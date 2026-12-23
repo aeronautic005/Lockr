@@ -1117,7 +1117,7 @@ class _FinovoScoreHeroCardState extends State<_FinovoScoreHeroCard> {
                         ),
                       ),
                       _DarkMiniActionBtn(
-                        icon: Icons.auto_awesome_outlined,
+                        icon: Icons.password_rounded,
                         label: 'Generate',
                         onTap: widget.onGenerate,
                       ),

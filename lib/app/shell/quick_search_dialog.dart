@@ -65,7 +65,7 @@ class _QuickSearchDialogState extends ConsumerState<QuickSearchDialog> {
       (
         label: 'Open Password Generator',
         hint: 'TOOL',
-        icon: Icons.auto_awesome_outlined,
+        icon: Icons.password_rounded,
         onTap: () {
           Navigator.of(context).pop();
           context.go('/generator');
